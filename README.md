@@ -1,21 +1,22 @@
-# PaintCraft 3D — Project Đồ họa Máy tính (Mốc Ngày 3)
+# PaintCraft 3D
 
-Game Web 3D phong cách Minecraft (**Three.js**), áp dụng trực tiếp các thuật toán Đồ họa Máy tính trong folder `BaiTap`:
-- **Bresenham vẽ đoạn thẳng** (`bai2_bresenham_duong_thang.cpp` & `bai3_to_mau_bien.cpp`)
-- **Midpoint vẽ đường tròn & Ellipse** (`bai5_ve_duong_cong.cpp`)
-- **Boundary Fill 4-liên thông — Queue (BFS), Stack (DFS), Đệ quy** (`bai3_to_mau_bien.cpp`)
+A lightweight 3D voxel paint-shooting game built with Three.js for a Computer Graphics project. Move around a Minecraft-style gallery, aim down sights, and shoot paint onto the canvas to match the reference image using **Boundary Fill**, **Bresenham**, and **Midpoint** algorithms.
 
-## Tính năng hoàn chỉnh sau Ngày 3
-- **Nhân vật & góc nhìn:** Nhân vật Minecraft 3D đi `WASD + Space`, giữ **Chuột Phải** (hoặc **`V`**) chuyển mượt **Thứ 3 (TPS) ⇄ Thứ 1 (FPS)** kèm viewmodel súng.
-- **6 thùng sơn (`1–6` hoặc cuộn chuột):** 5 màu chuẩn Bài 3 (`Đỏ, Xanh lá, Xanh dương, Vàng, Tím`) + **thùng thứ 6: Sơn Trắng (Tẩy riêng 1 vùng)** bằng chính thuật toán Boundary Fill!
-- **4 màn chơi + 1 chế độ Sandbox:**
-  1. **Màn 1:** Giao Hình Học (Bài 3 — Tròn + Chữ nhật + Tam giác)
-  2. **Màn 2:** Ngôi Nhà & Mặt Trời (Bresenham + Midpoint Circle & Ellipse)
-  3. **Màn 3:** Khuôn Mặt Creeper (Minecraft Voxel Art)
-  4. **Màn 4:** Tranh Kính Màu (Thử thách 12 mảnh ghép đa vùng)
-  5. **Sandbox:** Bấm **`B`** để tự kẻ đường biên Bresenham trên khung tranh 3D rồi bắn súng sơn tự do!
-- **Âm thanh tổng hợp Web Audio API (`js/sound.js`):** Không cần tải file mp3 ngoài, phím **`M`** bật/tắt tiếng nhanh.
-- **Server tự né cổng đang bận (`server.mjs`):** Tự chọn cổng trống trên `127.0.0.1:5500+`, không đụng các cổng Docker đang chạy.
+## Highlights
+- Smooth 3rd-person / 1st-person aiming (`Right Click` or `V`)
+- 5 paint colors + White eraser (`1`–`6`)
+- 3 Boundary Fill modes: Queue BFS (`Q`), Stack DFS (`E`), and Recursive (`R`)
+- 4 levels + Sandbox mode with a magnetic Bresenham pen (`B`)
+- Built-in timer and 3D Highscore board
 
-## Cách chạy
-- Click đúp `start_game.bat` hoặc chạy `node server.mjs --open` trong thư mục `gameLab`.
+## Quick Start
+
+No `npm install` required. Clone and run:
+
+```bash
+git clone https://github.com/HuyLe5923/paintcraft-3d.git
+cd paintcraft-3d
+node server.mjs --open
+```
+
+On Windows, you can also double-click `start_game.bat`.
