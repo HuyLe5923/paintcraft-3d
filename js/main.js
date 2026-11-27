@@ -1,5 +1,5 @@
 // ============================================================================
-// MAIN.JS - Game Loop, Timer + Highscore 3D, Nam cham Sandbox, 6 mau son
+// MAIN.JS - Game Loop, Da Ngon Ngu VI/EN, Timer + Highscore 3D, Nam cham Sandbox
 // ============================================================================
 
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ import {
     GRID_CONFIG,
     PAINT_PALETTE,
 } from './config.js';
+import { I18nManager } from './i18n.js';
 import { LEVELS } from './levels.js';
 import { CanvasBoard } from './canvasBoard.js';
 import { HighscoreManager, formatTimeMs } from './highscore.js';
@@ -19,7 +20,9 @@ import { CameraController } from './camera.js';
 import { ProjectileSystem } from './projectile.js';
 import { SoundManager } from './sound.js';
 
-// ==================== 1. KHOI TAO RENDERER & SCENE ====================
+// ==================== 1. KHOI TAO RENDERER, SCENE & I18N ====================
+const i18n = new I18nManager();
+
 const container = document.getElementById('game-container');
 const scene = new THREE.Scene();
 
@@ -39,9 +42,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 
 // ==================== 2. DUNG BOARD, HIGHSCORE 3D, WORLD, PLAYER & DAN ====================
-const canvasBoard = new CanvasBoard(0);
+const canvasBoard = new CanvasBoard(0, i18n);
 const highscore = new HighscoreManager();
-highscore.renderBoardTexture(canvasBoard.level);
+highscore.renderBoardTexture(canvasBoard.level, i18n);
 
 const world = createWorld(scene, canvasBoard, highscore);
 const player = new Player(scene);
@@ -65,22 +68,21 @@ const input = {
 };
 
 let currentColorIndex = 0;
-let currentFillMode = 'QUEUE';   // 'QUEUE' | 'STACK' | 'RECURSIVE'
-let currentSpeedIndex = 1;       // 0: Rat cham, 1: Vua, 2: Nhanh
-let sandboxPenMode = false;      // true: But ve bien Bresenham (chi trong Sandbox)
+let currentFillMode = 'QUEUE';
+let currentSpeedIndex = 1;
+let sandboxPenMode = false;
 let isLocked = false;
 let lastAimHit = null;
 let toastTimer = null;
 
-// Bo dem thoi gian cho tung man (chi bat dau dem khi vien dan dau tien ban len tranh!)
-let timerState = 'IDLE';         // 'IDLE' | 'RUNNING' | 'FINISHED'
+// Bo dem thoi gian cho tung man (chi bat dau dem khi phat ban dau tien ban len tranh)
+let timerState = 'IDLE'; // 'IDLE' | 'RUNNING' | 'FINISHED'
 let elapsedMs = 0;
 let shotsCount = 0;
 let celebratedWin = false;
 let lastWinRecord = null;
 const completedLevelIds = new Set();
 
-// Khoi phuc danh sach man da hoan thanh tu Highscore da luu
 for (const lvl of LEVELS) {
     if (!lvl.isSandbox && highscore.getBestTime(lvl.id) !== null) {
         completedLevelIds.add(lvl.id);
@@ -90,8 +92,28 @@ for (const lvl of LEVELS) {
 // DOM Elements
 const overlayEl           = document.getElementById('overlay');
 const btnPlayEl           = document.getElementById('btn-play');
+const btnLangToggleEl     = document.getElementById('btn-lang-toggle');
+const overlayBadgeEl      = document.getElementById('overlay-badge');
+const overlayDescEl       = document.getElementById('overlay-desc');
+const overlayHintEl       = document.getElementById('overlay-hint');
+const levelSelectorTitleEl = document.getElementById('level-selector-title');
 const levelGridEl         = document.getElementById('level-grid');
 const crosshairEl         = document.getElementById('crosshair');
+
+const hudBadgeEl          = document.getElementById('hud-badge');
+const pillRecursiveEl     = document.getElementById('pill-recursive-label');
+const lblToolEl           = document.getElementById('lbl-tool');
+const lblCameraEl         = document.getElementById('lbl-camera');
+const lblFillSpeedEl      = document.getElementById('lbl-fill-speed');
+const lblSoundEl          = document.getElementById('lbl-sound');
+const lblAimEl            = document.getElementById('lbl-aim');
+const lblLastSeedEl       = document.getElementById('lbl-last-seed');
+const lblFilledEl         = document.getElementById('lbl-filled');
+const lblTimerEl          = document.getElementById('lbl-timer');
+const lblBestEl           = document.getElementById('lbl-best');
+const controlsTitleEl     = document.getElementById('controls-title');
+const controlsListEl      = document.getElementById('controls-list');
+
 const hudToolModeEl       = document.getElementById('hud-tool-mode');
 const hudCamModeEl        = document.getElementById('hud-camera-mode');
 const hudFillSpeedEl      = document.getElementById('hud-fill-speed');
@@ -129,10 +151,64 @@ function resetRunTimer() {
     lastWinRecord = null;
 }
 
-// ==================== 4. MENU CHON MAN, HOTBAR 6 MAU & HUD ====================
+// ==================== 4. AP DUNG NGON NGU (VI <-> EN) TOAN HE THONG ====================
+function applyLanguage() {
+    const t = i18n.t;
+    document.documentElement.lang = i18n.lang;
+
+    btnLangToggleEl.textContent = t.langToggleBtn;
+    overlayBadgeEl.textContent = t.courseBadge;
+    hudBadgeEl.textContent = t.hudBadge;
+    overlayDescEl.innerHTML = t.overlayDesc;
+    levelSelectorTitleEl.textContent = t.levelSelectorTitle;
+    btnPlayEl.textContent = t.playButton;
+    overlayHintEl.innerHTML = t.overlayHint;
+
+    pillRecursiveEl.textContent = t.pillRecursive;
+    lblToolEl.textContent = t.lblTool;
+    lblCameraEl.textContent = t.lblCamera;
+    lblFillSpeedEl.innerHTML = t.lblFillSpeed;
+    lblSoundEl.innerHTML = t.lblSound;
+    lblAimEl.textContent = t.lblAim;
+    lblLastSeedEl.textContent = t.lblLastSeed;
+    lblFilledEl.textContent = t.lblFilled;
+    lblTimerEl.textContent = t.timerLabel;
+    lblBestEl.textContent = t.bestLabel;
+    sandboxBarEl.innerHTML = t.sandboxBarHtml;
+
+    controlsTitleEl.textContent = t.controlsTitle;
+    controlsListEl.innerHTML = t.controlsItems.map((html) => `<li>${html}</li>`).join('');
+
+    hudFillSpeedEl.textContent = i18n.getSpeedLabel(FILL_SPEEDS[currentSpeedIndex].id);
+    hudSoundStateEl.textContent = sound.muted ? t.soundOff : t.soundOn;
+    hudSoundStateEl.className = sound.muted ? 'accent-muted' : 'accent-green';
+
+    // Cap nhat toan bo bang 3D trong phong tranh!
+    world.setSignLanguage(t);
+    highscore.renderBoardTexture(canvasBoard.level, i18n);
+    canvasBoard.refreshLanguage();
+
+    renderLevelGrid();
+    renderHotbar();
+    updateToolHUD();
+    updateStatsHUD();
+}
+
+function toggleLanguage(showNotification = true) {
+    i18n.toggle();
+    sound.playClick();
+    applyLanguage();
+    if (showNotification) {
+        showToast(i18n.t.toastLangChanged, 1600);
+    }
+}
+
+// ==================== 5. MENU CHON MAN, HOTBAR 6 MAU & HUD ====================
 function renderLevelGrid() {
     levelGridEl.innerHTML = '';
+    const t = i18n.t;
     LEVELS.forEach((lvl, idx) => {
+        const lvlText = i18n.getLevelText(lvl.id);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'level-btn'
@@ -145,15 +221,15 @@ function renderLevelGrid() {
         if (bestMs !== null) {
             badgeHtml = `<span class="level-done-tag">🏆 ${formatTimeMs(bestMs)}</span>`;
         } else if (isDone) {
-            badgeHtml = '<span class="level-done-tag">✅ XONG</span>';
+            badgeHtml = `<span class="level-done-tag">${t.levelDoneBadge}</span>`;
         }
 
         btn.innerHTML = `
             <div class="level-btn-top">
-                <span>${lvl.name}</span>
+                <span>${lvlText.name}</span>
                 ${badgeHtml}
             </div>
-            <div class="level-btn-sub">${lvl.subtitle}</div>
+            <div class="level-btn-sub">${lvlText.subtitle}</div>
         `;
         btn.addEventListener('click', () => {
             sound.playClick();
@@ -167,24 +243,26 @@ function switchLevel(index, notify = true) {
     sandboxPenMode = false;
     resetRunTimer();
     canvasBoard.loadLevelByIndex(index);
-    highscore.renderBoardTexture(canvasBoard.level);
+    highscore.renderBoardTexture(canvasBoard.level, i18n);
     renderLevelGrid();
     updateToolHUD();
     updateStatsHUD();
 
     if (notify) {
-        showToast(`Đã chuyển sang: ${canvasBoard.level.name}`, 2000);
+        const lvlText = i18n.getLevelText(canvasBoard.level.id);
+        showToast(i18n.t.toastSwitchedLevel(lvlText.name), 2000);
     }
 }
 
 function renderHotbar() {
     hotbarEl.innerHTML = '';
+    const t = i18n.t;
     PAINT_PALETTE.forEach((paint, idx) => {
         const slot = document.createElement('div');
         slot.className = 'hotbar-slot'
             + (paint.isEraser ? ' eraser-slot' : '')
             + (idx === currentColorIndex ? ' active' : '');
-        const label = paint.isEraser ? 'Trắng/Tẩy' : paint.name;
+        const label = paint.isEraser ? t.eraserShort : i18n.getColorName(paint.id);
         slot.innerHTML = `
             <span class="slot-key">${paint.key}</span>
             <span class="slot-swatch" style="background:${paint.hex}"></span>
@@ -210,29 +288,33 @@ function selectFillMode(modeId) {
     for (const el of algoPillEls) {
         el.classList.toggle('active', el.dataset.mode === modeId);
     }
-    const info = FILL_MODES[modeId];
+    const info = i18n.getAlgoInfo(modeId);
     sound.playClick();
-    showToast(`Thuật toán: ${info.label} — ${info.desc}`, 2000);
+    showToast(i18n.t.toastAlgo(info.label, info.desc), 2000);
 }
 
 function cycleFillSpeed() {
     currentSpeedIndex = (currentSpeedIndex + 1) % FILL_SPEEDS.length;
     const speed = FILL_SPEEDS[currentSpeedIndex];
-    hudFillSpeedEl.textContent = speed.label;
+    const speedLabel = i18n.getSpeedLabel(speed.id);
+    hudFillSpeedEl.textContent = speedLabel;
     sound.playClick();
-    showToast(`Tốc độ loang sơn: ${speed.label} (${speed.pixelsPerFrame} px/frame)`, 1700);
+    showToast(i18n.t.toastSpeed(speedLabel, speed.pixelsPerFrame), 1700);
 }
 
 function updateToolHUD() {
+    const t = i18n.t;
     const inPen = canvasBoard.level.isSandbox && sandboxPenMode;
     if (inPen) {
         hudToolModeEl.textContent = canvasBoard.pendingLineStart
-            ? `Bút Bresenham (A=${canvasBoard.pendingLineStart.x},${canvasBoard.pendingLineStart.y})`
-            : 'Bút vẽ biên Bresenham';
+            ? t.toolPenWithA(canvasBoard.pendingLineStart.x, canvasBoard.pendingLineStart.y)
+            : t.toolPen;
         hudToolModeEl.className = 'accent-orange';
     } else {
         const paint = PAINT_PALETTE[currentColorIndex];
-        hudToolModeEl.textContent = paint.isEraser ? 'Súng Sơn (Tẩy Trắng)' : `Súng Sơn (${paint.name})`;
+        hudToolModeEl.textContent = paint.isEraser
+            ? t.toolEraser
+            : t.toolGun(i18n.getColorName(paint.id));
         hudToolModeEl.className = 'accent-green';
     }
     crosshairEl.classList.toggle('pen-mode', inPen);
@@ -240,21 +322,22 @@ function updateToolHUD() {
 }
 
 function updateStatsHUD() {
+    const t = i18n.t;
     const st = canvasBoard.lastStats;
     hudLastSeedEl.textContent = st.seedX !== null ? `(${st.seedX}, ${st.seedY})` : '—';
     hudFilledCountEl.textContent = `${st.filledCount} px`;
 
-    if (st.mode === 'QUEUE') hudContainerLabelEl.textContent = 'Max Queue (BFS):';
-    else if (st.mode === 'STACK') hudContainerLabelEl.textContent = 'Max Stack (DFS):';
-    else hudContainerLabelEl.textContent = 'Max Call Depth:';
+    if (st.mode === 'QUEUE') hudContainerLabelEl.textContent = t.lblMaxQueue;
+    else if (st.mode === 'STACK') hudContainerLabelEl.textContent = t.lblMaxStack;
+    else hudContainerLabelEl.textContent = t.lblMaxDepth;
 
     hudMaxContainerEl.textContent = st.stackOverflowed
-        ? `${st.maxContainer} (TRÀN!)`
+        ? `${st.maxContainer} ${t.overflowTag}`
         : `${st.maxContainer}`;
     hudMaxContainerEl.className = st.stackOverflowed ? 'accent-red' : '';
 
-    // Tien do & Bo dem gio
-    hudLevelNameEl.textContent = canvasBoard.level.name;
+    const lvlText = i18n.getLevelText(canvasBoard.level.id);
+    hudLevelNameEl.textContent = lvlText.name;
     const isSandbox = canvasBoard.level.isSandbox;
 
     timerStripEl.classList.toggle('hidden', isSandbox);
@@ -262,7 +345,7 @@ function updateStatsHUD() {
     sandboxBarEl.classList.toggle('hidden', !isSandbox);
 
     if (isSandbox) {
-        hudMatchPercentEl.textContent = `Biên: ${canvasBoard.sandboxLineCount}`;
+        hudMatchPercentEl.textContent = t.sandboxEdgesCount(canvasBoard.sandboxLineCount);
         winBannerEl.classList.add('hidden');
         return;
     }
@@ -283,36 +366,37 @@ function updateStatsHUD() {
 
         const modeShort = FILL_MODES[currentFillMode]?.shortLabel || currentFillMode;
         lastWinRecord = highscore.recordScore(canvasBoard.level.id, elapsedMs, shotsCount, modeShort);
-        highscore.renderBoardTexture(canvasBoard.level);
+        highscore.renderBoardTexture(canvasBoard.level, i18n);
         renderLevelGrid();
         sound.playWin();
 
         const timeStr = formatTimeMs(elapsedMs);
         if (lastWinRecord.isNewBest) {
-            showToast(`🏆 KỶ LỤC MỚI: ${timeStr} (${shotsCount} phát)! Xem Bảng Highscore bên trái nhé!`, 4200);
+            showToast(t.toastNewRecord(timeStr, shotsCount), 4200);
         } else {
-            showToast(`🎉 Hoàn thành trong ${timeStr} (${shotsCount} phát)! Bấm [N] sang màn tiếp theo.`, 3800);
+            showToast(t.toastWin(timeStr, shotsCount), 3800);
         }
     }
 
     if (canvasBoard.isCompleted) {
         const timeStr = formatTimeMs(elapsedMs);
-        const recordTag = lastWinRecord?.isNewBest ? '🏆 KỶ LỤC MỚI — ' : '🎉 HOÀN THÀNH — ';
-        winBannerEl.innerHTML =
-            `${recordTag}<strong>${timeStr}</strong>! Bấm <kbd>N</kbd> sang màn kế tiếp hoặc <kbd>C</kbd> tô lại`;
+        const recordTag = lastWinRecord?.isNewBest ? t.winNewRecordTag : t.winNormalTag;
+        winBannerEl.innerHTML = `${recordTag}<strong>${timeStr}</strong>${t.winBannerSuffix}`;
         winBannerEl.classList.remove('hidden');
     } else {
         winBannerEl.classList.add('hidden');
     }
 }
 
-renderLevelGrid();
-renderHotbar();
-hudFillSpeedEl.textContent = FILL_SPEEDS[currentSpeedIndex].label;
-updateToolHUD();
-updateStatsHUD();
+applyLanguage();
+// Ve lai texture 3D ngay khi Google Font (Be Vietnam Pro) tai xong de chu net cang
+document.fonts?.ready?.then(() => {
+    world.setSignLanguage(i18n.t);
+    highscore.renderBoardTexture(canvasBoard.level, i18n);
+    canvasBoard.refreshLanguage();
+});
 
-// ==================== 5. BAN SUNG SON 3D HOAC VE BIEN SANDBOX ====================
+// ==================== 6. BAN SUNG SON 3D HOAC VE BIEN SANDBOX ====================
 function getActiveMuzzleWorldPosition(out) {
     if (camCtrl.isInFirstPerson()) {
         camera.updateMatrixWorld(true);
@@ -323,27 +407,27 @@ function getActiveMuzzleWorldPosition(out) {
 }
 
 function handlePrimaryAction() {
-    // Che do But ve bien Bresenham (co nam cham hut dinh A/B) trong Sandbox
+    const t = i18n.t;
+
     if (canvasBoard.level.isSandbox && sandboxPenMode) {
         if (!lastAimHit) {
             sound.playBlocked();
-            showToast('Hãy ngắm vào Khung Tranh Chính để chấm điểm vẽ biên Bresenham!', 1700);
+            showToast(t.toastAimForPen, 1700);
             return;
         }
         const res = canvasBoard.clickSandboxBoundaryPoint(lastAimHit.gx, lastAimHit.gy);
         sound.playDrawLine();
-        const snapNote = res.snapped ? ' (🧲 Đã hút khớp đỉnh!)' : '';
+        const snapNote = res.snapped ? t.toastSnapNote : '';
         if (res.stage === 'FIRST_POINT') {
-            showToast(`Điểm đầu A(${res.a.x}, ${res.a.y})${snapNote} — Click điểm B để nối đường biên!`, 2200);
+            showToast(t.toastFirstPoint(res.a.x, res.a.y, snapNote), 2200);
         } else {
-            showToast(`Đã kẻ biên Bresenham A(${res.a.x},${res.a.y}) → B(${res.b.x},${res.b.y})${snapNote}`, 2000);
+            showToast(t.toastLineDrawn(res.a.x, res.a.y, res.b.x, res.b.y, snapNote), 2000);
         }
         updateToolHUD();
         updateStatsHUD();
         return;
     }
 
-    // Che do Sung son 3D binh thuong
     player.triggerRecoil();
     camCtrl.triggerRecoil();
     sound.playShoot();
@@ -355,7 +439,6 @@ function handlePrimaryAction() {
     if (lastAimHit) {
         const { gx, gy, worldPoint } = lastAimHit;
 
-        // Bat dau tinh gio ngay khi phat ban dau tien ban len khung tranh!
         if (!canvasBoard.level.isSandbox && timerState === 'IDLE') {
             timerState = 'RUNNING';
             elapsedMs = 0;
@@ -370,23 +453,21 @@ function handlePrimaryAction() {
             targetPos: worldPoint,
             colorHex: paint.hex,
             onImpact: () => {
+                const curT = i18n.t;
                 const res = canvasBoard.startFill(gx, gy, paint, modeAtShot);
                 if (res.status === 'BOUNDARY') {
                     sound.playBlocked();
-                    showToast('Đạn trúng đường biên (BOUNDARY) — sơn bị chặn lại!', 1500);
+                    showToast(curT.toastHitBoundary, 1500);
                 } else if (res.status === 'SAME_COLOR') {
                     sound.playBlocked();
                     const msg = paint.isEraser
-                        ? 'Vùng này đã là nền trắng sẵn rồi!'
-                        : `Vùng này đã có màu ${paint.name} rồi!`;
+                        ? curT.toastAlreadyWhite
+                        : curT.toastAlreadyColor(i18n.getColorName(paint.id));
                     showToast(msg, 1300);
                 } else if (res.status === 'STARTED') {
                     sound.playSplash();
                     if (res.stackOverflowed) {
-                        showToast(
-                            `⚠️ Đệ quy chạm giới hạn Call Stack trình duyệt (depth=${res.maxDepth})! Đổi sang Q (BFS) hoặc E (DFS) cho vùng quá lớn.`,
-                            3800
-                        );
+                        showToast(curT.toastStackOverflow(res.maxDepth), 3800);
                     }
                 }
                 updateStatsHUD();
@@ -395,7 +476,6 @@ function handlePrimaryAction() {
         return;
     }
 
-    // Ban truot khung tranh -> dan van bay den tuong/san
     raycaster.setFromCamera(screenCenter, camera);
     const envHits = raycaster.intersectObjects(world.collidableEnv, false);
     const fallbackTarget = envHits.length > 0
@@ -410,7 +490,7 @@ function handlePrimaryAction() {
     });
 }
 
-// ==================== 6. POINTER LOCK & SU KIEN ====================
+// ==================== 7. POINTER LOCK & SU KIEN ====================
 function lockPointer() {
     renderer.domElement.requestPointerLock?.();
 }
@@ -418,6 +498,10 @@ function lockPointer() {
 btnPlayEl.addEventListener('click', () => {
     sound.playClick();
     lockPointer();
+});
+
+btnLangToggleEl.addEventListener('click', () => {
+    toggleLanguage(false);
 });
 
 document.addEventListener('pointerlockchange', () => {
@@ -464,6 +548,7 @@ window.addEventListener('wheel', (e) => {
 
 window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
+    const t = i18n.t;
     switch (e.code) {
         case 'KeyW': input.forward  = true; break;
         case 'KeyS': input.backward = true; break;
@@ -475,6 +560,9 @@ window.addEventListener('keydown', (e) => {
             break;
         case 'KeyV':
             if (isLocked) input.aimToggle = !input.aimToggle;
+            break;
+        case 'KeyL':
+            toggleLanguage(isLocked);
             break;
         case 'KeyQ':
             if (isLocked) selectFillMode('QUEUE');
@@ -492,18 +580,13 @@ window.addEventListener('keydown', (e) => {
             if (!isLocked) break;
             if (!canvasBoard.level.isSandbox) {
                 sound.playBlocked();
-                showToast('Bấm [N] hoặc [ESC] chọn chế độ Sandbox (Màn 5) để tự vẽ biên Bresenham!', 2500);
+                showToast(t.toastPenOnlySandbox, 2500);
             } else {
                 sandboxPenMode = !sandboxPenMode;
                 canvasBoard.setPenOverlayActive(sandboxPenMode);
                 sound.playClick();
                 updateToolHUD();
-                showToast(
-                    sandboxPenMode
-                        ? 'Đã BẬT Bút Bresenham — Đưa tâm vào vòng xanh để hút nhẹ khớp đỉnh A/B!'
-                        : 'Đã quay lại Súng Sơn — Bắn vào các vùng vừa chia!',
-                    2300
-                );
+                showToast(sandboxPenMode ? t.toastPenOn : t.toastPenOff, 2300);
             }
             break;
         case 'KeyN':
@@ -521,9 +604,9 @@ window.addEventListener('keydown', (e) => {
             break;
         case 'KeyM': {
             const muted = sound.toggleMute();
-            hudSoundStateEl.textContent = muted ? 'Đang tắt' : 'Đang bật';
+            hudSoundStateEl.textContent = muted ? t.soundOff : t.soundOn;
             hudSoundStateEl.className = muted ? 'accent-muted' : 'accent-green';
-            if (isLocked) showToast(muted ? '🔇 Đã tắt âm thanh' : '🔊 Đã bật âm thanh', 1300);
+            if (isLocked) showToast(muted ? t.toastMuted : t.toastUnmuted, 1300);
             break;
         }
         case 'KeyC':
@@ -533,19 +616,14 @@ window.addEventListener('keydown', (e) => {
                 sound.playClick();
                 updateToolHUD();
                 updateStatsHUD();
-                showToast(
-                    canvasBoard.level.isSandbox
-                        ? 'Đã xóa sạch tranh Sandbox về khung trống!'
-                        : 'Đã xóa sạch màu & đặt lại đồng hồ!',
-                    1500
-                );
+                showToast(canvasBoard.level.isSandbox ? t.toastResetSandbox : t.toastResetLevel, 1500);
             }
             break;
         case 'KeyO':
             if (isLocked) {
                 const visible = canvasBoard.toggleSeedMarker();
                 sound.playClick();
-                showToast(visible ? 'Đã BẬT dấu chấm Seed(x, y)' : 'Đã TẮT dấu chấm Seed(x, y)', 1300);
+                showToast(visible ? t.toastSeedOn : t.toastSeedOff, 1300);
             }
             break;
         case 'Digit1': selectColor(0); updateToolHUD(); break;
@@ -573,8 +651,9 @@ window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ==================== 7. RAYCAST DOC SEED(X, Y) + NAM CHAM SANDBOX ====================
+// ==================== 8. RAYCAST DOC SEED(X, Y) + NAM CHAM SANDBOX ====================
 function updateCanvasAimCheck() {
+    const t = i18n.t;
     raycaster.setFromCamera(screenCenter, camera);
     const hits = raycaster.intersectObject(world.mainCanvasMesh, false);
     const inPen = canvasBoard.level.isSandbox && sandboxPenMode;
@@ -589,29 +668,29 @@ function updateCanvasAimCheck() {
         if (inPen) {
             const snapInfo = canvasBoard.updateSandboxHover(gx, gy);
             if (snapInfo && snapInfo.snapped) {
-                hudAimPixelEl.textContent = `🧲 Hút đỉnh (${snapInfo.x}, ${snapInfo.y})`;
+                hudAimPixelEl.textContent = t.aimSnap(snapInfo.x, snapInfo.y);
                 hudAimPixelEl.className = 'accent-green';
                 crosshairEl.classList.add('snapped');
             } else {
-                hudAimPixelEl.textContent = `Đặt đỉnh (${gx}, ${gy})`;
+                hudAimPixelEl.textContent = t.aimPlace(gx, gy);
                 hudAimPixelEl.className = 'accent-orange';
                 crosshairEl.classList.remove('snapped');
             }
         } else {
-            hudAimPixelEl.textContent = `Seed(${gx}, ${gy})`;
+            hudAimPixelEl.textContent = t.aimSeed(gx, gy);
             hudAimPixelEl.className = 'accent-green';
             crosshairEl.classList.remove('snapped');
         }
     } else {
         lastAimHit = null;
         if (inPen) canvasBoard.updateSandboxHover(null, null);
-        hudAimPixelEl.textContent = 'Chưa ngắm vào tranh';
+        hudAimPixelEl.textContent = t.aimNone;
         hudAimPixelEl.className = '';
         crosshairEl.classList.remove('on-canvas', 'snapped');
     }
 }
 
-// ==================== 8. GAME LOOP CHINH ====================
+// ==================== 9. GAME LOOP CHINH ====================
 const clock = new THREE.Clock();
 
 function animate() {
@@ -636,7 +715,8 @@ function animate() {
     updateStatsHUD();
 
     const inFps = camCtrl.isInFirstPerson();
-    hudCamModeEl.textContent = inFps ? 'Thứ 1 — Nhắm (FPS)' : 'Thứ 3 (TPS)';
+    const t = i18n.t;
+    hudCamModeEl.textContent = inFps ? t.camFps : t.camTps;
     hudCamModeEl.className = inFps ? 'accent-green' : 'accent-blue';
     crosshairEl.classList.toggle('mode-fps', inFps);
     crosshairEl.classList.toggle('mode-tps', !inFps);

@@ -70,27 +70,40 @@ function createStoneWallTexture() {
     return tex;
 }
 
-// Bang ten go treo phia tren khung tranh (khong che len mat tranh)
-function createSignPlaque(text, width = 3.2, height = 0.52) {
+// Bang ten go treo phia tren khung tranh (tu can co chu, khong bao gio bi cat chu, doi duoc VI/EN)
+function createSignPlaque(initialText, width = 3.2, height = 0.52) {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 84;
+    canvas.width = 640;
+    canvas.height = 104;
     const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#2a1d12';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#8b5e34';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
-
-    ctx.fillStyle = '#fff5d6';
-    ctx.font = 'bold 34px Segoe UI, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
+
+    function setText(text) {
+        ctx.fillStyle = '#2a1d12';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = '#8b5e34';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+        // Tu dong giam co chu neu text dai de luon nam gon trong khung go
+        let fontSize = 40;
+        const maxWidth = canvas.width - 48;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        do {
+            ctx.font = `700 ${fontSize}px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif`;
+            if (ctx.measureText(text).width <= maxWidth) break;
+            fontSize -= 2;
+        } while (fontSize > 20);
+
+        ctx.fillStyle = '#fff5d6';
+        ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+        tex.needsUpdate = true;
+    }
+
+    setText(initialText);
 
     const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(width, height, 0.14),
@@ -104,7 +117,7 @@ function createSignPlaque(text, width = 3.2, height = 0.52) {
         ]
     );
     mesh.castShadow = true;
-    return mesh;
+    return { mesh, setText };
 }
 
 function createWoodFrame(width, height, depth = 0.28, border = 0.26) {
@@ -255,9 +268,9 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     hsBoardMesh.position.z = 0.02;
     hsFrameGroup.add(hsBoardMesh);
 
-    const hsSign = createSignPlaque('BẢNG KỶ LỤC (HIGHSCORE)', 3.3, 0.46);
-    hsSign.position.set(0, hf.height / 2 + 0.56, 0.05);
-    hsFrameGroup.add(hsSign);
+    const hsSign = createSignPlaque('BẢNG KỶ LỤC', 3.3, 0.48);
+    hsSign.mesh.position.set(0, hf.height / 2 + 0.56, 0.05);
+    hsFrameGroup.add(hsSign.mesh);
     scene.add(hsFrameGroup);
 
     // KHUNG TRANH CHINH (Gan truc tiep mainTexture tu CanvasBoard)
@@ -274,9 +287,9 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     mainCanvasMesh.position.z = 0.02;
     mainFrameGroup.add(mainCanvasMesh);
 
-    const mainSign = createSignPlaque('KHUNG TRANH CHÍNH (BẮN SƠN VÀO ĐÂY)', 4.5, 0.52);
-    mainSign.position.set(0, mf.height / 2 + 0.65, 0.05);
-    mainFrameGroup.add(mainSign);
+    const mainSign = createSignPlaque('KHUNG TRANH CHÍNH', 4.4, 0.54);
+    mainSign.mesh.position.set(0, mf.height / 2 + 0.66, 0.05);
+    mainFrameGroup.add(mainSign.mesh);
     scene.add(mainFrameGroup);
 
     // KHUNG ANH MAU REFERENCE (Gan truc tiep refTexture tu CanvasBoard)
@@ -293,9 +306,9 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     refCanvasMesh.position.z = 0.02;
     refFrameGroup.add(refCanvasMesh);
 
-    const refSign = createSignPlaque('ẢNH MẪU (REFERENCE)', 3.2, 0.46);
-    refSign.position.set(0, rf.height / 2 + 0.56, 0.05);
-    refFrameGroup.add(refSign);
+    const refSign = createSignPlaque('ẢNH MẪU', 3.1, 0.48);
+    refSign.mesh.position.set(0, rf.height / 2 + 0.56, 0.05);
+    refFrameGroup.add(refSign.mesh);
     scene.add(refFrameGroup);
 
     // Vach vang goi y vi tri dung ngam
@@ -336,6 +349,11 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
         mainCanvasMesh,
         refCanvasMesh,
         collidableEnv,
+        setSignLanguage(t) {
+            hsSign.setText(t.signHighscore);
+            mainSign.setText(t.signMainCanvas);
+            refSign.setText(t.signReference);
+        },
         update(dt) {
             for (const c of clouds) {
                 c.position.x += dt * 0.55;

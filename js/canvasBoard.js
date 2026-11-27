@@ -149,11 +149,12 @@ function renderGridToImageData(grid, imageData, width, height, opts = {}) {
 }
 
 export class CanvasBoard {
-    constructor(levelIndex = 0) {
+    constructor(levelIndex = 0, i18n = null) {
         this.width = GRID_CONFIG.width;
         this.height = GRID_CONFIG.height;
         this.levelIndex = levelIndex;
         this.level = LEVELS[levelIndex] || LEVELS[0];
+        this.i18n = i18n;
 
         this.grid = new Uint8Array(this.width * this.height);
         this.targetGrid = new Uint8Array(this.width * this.height);
@@ -249,10 +250,28 @@ export class CanvasBoard {
         this.resetMainGrid();
     }
 
+    refreshLanguage() {
+        if (this.level.isSandbox) {
+            this._renderSandboxReferencePoster();
+        }
+    }
+
     _renderSandboxReferencePoster() {
         const ctx = this.refCtx;
         const w = this.refCanvas.width;
         const h = this.refCanvas.height;
+        const t = this.i18n?.t;
+
+        const title = t ? t.sbTitle : 'CHẾ ĐỘ SANDBOX';
+        const subtitle = t ? t.sbSubtitle : 'Có vòng NAM CHÂM hút nhẹ vào đỉnh A, B!';
+        const lines = t ? t.sbLines : [
+            '• Bấm [B]: Bật Bút vẽ biên Bresenham',
+            '• Click A → B để vẽ vách biên kín',
+            '• Đưa tâm vào vòng xanh để hút khớp đỉnh cũ',
+            '• Lướt chuột ra ngoài vòng để thoát dễ dàng',
+            '• Bấm [B] lại → Cầm súng sơn bắn loang!',
+            '• Bấm [6] Sơn Trắng tẩy | [C] Xóa làm lại',
+        ];
 
         ctx.fillStyle = '#182236';
         ctx.fillRect(0, 0, w, h);
@@ -262,27 +281,19 @@ export class CanvasBoard {
         ctx.strokeRect(12, 12, w - 24, h - 24);
 
         ctx.fillStyle = '#facc4b';
-        ctx.font = 'bold 28px Segoe UI, sans-serif';
+        ctx.font = '700 28px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('CHẾ ĐỘ SANDBOX', w / 2, 64);
+        ctx.fillText(title, w / 2, 64);
 
         ctx.fillStyle = '#8ef5b0';
-        ctx.font = 'bold 18px Segoe UI, sans-serif';
-        ctx.fillText('Có vòng NAM CHÂM hút nhẹ vào đỉnh A, B!', w / 2, 102);
+        ctx.font = '700 17px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+        ctx.fillText(subtitle, w / 2, 102);
 
         ctx.textAlign = 'left';
-        ctx.font = '17px Segoe UI, sans-serif';
+        ctx.font = '16.5px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
         ctx.fillStyle = '#ffffff';
-        const lines = [
-            '• Bấm [B]: Bật Bút vẽ biên Bresenham',
-            '• Click A → B để vẽ vách biên kín',
-            '• Đưa tâm vào vòng xanh để hút khớp đỉnh cũ',
-            '• Lướt chuột ra ngoài vòng để thoát dễ dàng',
-            '• Bấm [B] lại → Cầm súng sơn bắn loang!',
-            '• Bấm [6] Sơn Trắng tẩy | [C] Xóa làm lại',
-        ];
         lines.forEach((line, i) => {
-            ctx.fillText(line, 30, 146 + i * 31);
+            ctx.fillText(line, 28, 146 + i * 31);
         });
 
         this.refTexture.needsUpdate = true;

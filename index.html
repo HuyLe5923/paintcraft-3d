@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PaintCraft 3D — Ngày 3 (4 Màn Chơi + Sandbox + Sơn Trắng)</title>
+    <title>PaintCraft 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
     <script type="importmap">
         {
@@ -33,57 +36,53 @@
             <strong id="hud-match-percent">0%</strong>
         </div>
         <div class="timer-strip" id="timer-strip">
-            <span>⏱ Thời gian: <strong id="hud-timer">00:00.0</strong></span>
-            <span>🏆 Kỷ lục: <strong id="hud-best-time">--:--.-</strong></span>
+            <span><span id="lbl-timer">⏱ Thời gian:</span> <strong id="hud-timer">00:00.0</strong></span>
+            <span><span id="lbl-best">🏆 Kỷ lục:</span> <strong id="hud-best-time">--:--.-</strong></span>
         </div>
         <div class="progress-track" id="progress-track">
             <div id="progress-fill" style="width: 0%"></div>
         </div>
-        <div id="sandbox-bar" class="hidden">
-            🎨 Chế độ Tự Do — Bấm <kbd>B</kbd> bật <strong>Bút Bresenham</strong> (có nam châm hút nhẹ đỉnh A, B)
-        </div>
-        <div id="win-banner" class="hidden">
-            🎉 HOÀN THÀNH 100%! Bấm <kbd>N</kbd> sang màn kế tiếp hoặc <kbd>C</kbd> tô lại
-        </div>
+        <div id="sandbox-bar" class="hidden"></div>
+        <div id="win-banner" class="hidden"></div>
     </div>
 
-    <!-- HUD goc tren trai: Thong so thuat toan Bai 3 -->
+    <!-- HUD goc tren trai: Thong so thuat toan -->
     <div id="hud-top-left" class="hud-panel">
-        <div class="hud-title">PAINTCRAFT 3D <span class="badge">NGÀY 3</span></div>
+        <div class="hud-title">PAINTCRAFT <span id="hud-badge" class="badge">3D</span></div>
 
-        <div class="algo-pills" aria-label="Chế độ Boundary Fill">
+        <div class="algo-pills" aria-label="Boundary Fill Mode">
             <span class="algo-pill active" data-mode="QUEUE"><kbd>Q</kbd> BFS</span>
             <span class="algo-pill" data-mode="STACK"><kbd>E</kbd> DFS</span>
-            <span class="algo-pill" data-mode="RECURSIVE"><kbd>R</kbd> Đệ quy</span>
+            <span class="algo-pill" data-mode="RECURSIVE"><kbd>R</kbd> <span id="pill-recursive-label">Đệ quy</span></span>
         </div>
 
         <div class="hud-row">
-            <span>Công cụ:</span>
+            <span id="lbl-tool">Công cụ:</span>
             <strong id="hud-tool-mode" class="accent-green">Súng Sơn</strong>
         </div>
         <div class="hud-row">
-            <span>Góc nhìn:</span>
+            <span id="lbl-camera">Góc nhìn:</span>
             <strong id="hud-camera-mode" class="accent-blue">Thứ 3 (TPS)</strong>
         </div>
         <div class="hud-row">
-            <span>Tốc độ loang (<kbd>F</kbd>):</span>
+            <span id="lbl-fill-speed">Tốc độ loang (<kbd>F</kbd>):</span>
             <strong id="hud-fill-speed" class="accent-yellow">Vừa</strong>
         </div>
         <div class="hud-row">
-            <span>Âm thanh (<kbd>M</kbd>):</span>
+            <span id="lbl-sound">Âm thanh (<kbd>M</kbd>):</span>
             <strong id="hud-sound-state" class="accent-green">Đang bật</strong>
         </div>
         <div class="hud-row">
-            <span>Tia ngắm:</span>
+            <span id="lbl-aim">Tia ngắm:</span>
             <strong id="hud-aim-pixel">Chưa ngắm vào tranh</strong>
         </div>
         <hr class="hud-divider" />
         <div class="hud-row">
-            <span>Seed vừa bắn:</span>
+            <span id="lbl-last-seed">Seed vừa bắn:</span>
             <strong id="hud-last-seed">—</strong>
         </div>
         <div class="hud-row">
-            <span>Đã tô (lần gần nhất):</span>
+            <span id="lbl-filled">Đã tô (lần gần nhất):</span>
             <strong id="hud-filled-count">0 px</strong>
         </div>
         <div class="hud-row">
@@ -94,44 +93,30 @@
 
     <!-- HUD goc tren phai: Phim tat nhanh -->
     <div id="hud-top-right" class="hud-panel">
-        <div class="hud-subtitle">ĐIỀU KHIỂN</div>
-        <ul class="controls-list">
-            <li><kbd>W A S D</kbd> + <kbd>Space</kbd> Di chuyển / Nhảy</li>
-            <li><kbd>Chuột Phải</kbd> / <kbd>V</kbd> Nhắm góc nhìn 1st</li>
-            <li><kbd>Chuột Trái</kbd> Bắn sơn (hoặc kẻ biên <kbd>B</kbd>)</li>
-            <li><kbd>1</kbd>–<kbd>5</kbd> Màu sơn | <kbd>6</kbd> Sơn Trắng (Tẩy)</li>
-            <li><kbd>Q</kbd> / <kbd>E</kbd> / <kbd>R</kbd> Queue / Stack / Đệ quy</li>
-            <li><kbd>F</kbd> Tốc độ loang | <kbd>O</kbd> Ẩn/hiện Seed</li>
-            <li><kbd>[</kbd> / <kbd>]</kbd> / <kbd>N</kbd> Chuyển màn | <kbd>M</kbd> Âm thanh</li>
-            <li><kbd>C</kbd> Xóa tranh | <kbd>ESC</kbd> Menu chọn màn</li>
-        </ul>
+        <div id="controls-title" class="hud-subtitle">ĐIỀU KHIỂN</div>
+        <ul id="controls-list" class="controls-list"></ul>
     </div>
 
     <!-- Thong bao ngan (Toast) -->
     <div id="toast" class="hidden"></div>
 
     <!-- Thanh chon mau son (Hotbar 6 o kieu Minecraft: 5 mau + 1 Trang tay) -->
-    <div id="hotbar" aria-label="Bảng màu sơn"></div>
+    <div id="hotbar" aria-label="Paint Hotbar"></div>
 
-    <!-- Man hinh Start / Pause + Menu chon man choi -->
+    <!-- Man hinh Start / Pause + Menu chon man choi & Nut doi ngon ngu VI/EN -->
     <div id="overlay">
         <div class="overlay-card">
-            <div class="overlay-badge">ĐỒ HỌA MÁY TÍNH — MỐC NGÀY 3</div>
-            <h1>PAINTCRAFT 3D</h1>
-            <p class="overlay-desc">
-                Chọn màn chơi bên dưới rồi bấm <strong>CHƠI NGAY</strong>. Dùng súng sơn bắn vào
-                <strong>Khung Tranh Chính</strong> để kích hoạt <strong>Boundary Fill</strong> khớp
-                100% ảnh mẫu — lỡ tô lệch cứ bấm <kbd>6</kbd> lấy <strong>Sơn Trắng</strong> tẩy riêng vùng đó!
-            </p>
+            <button id="btn-lang-toggle" type="button" title="Switch Vietnamese / English">🌐 VI / EN</button>
 
-            <!-- Bo chon man choi -->
-            <div class="level-selector-title">CHỌN MÀN CHƠI</div>
+            <div id="overlay-badge" class="overlay-badge">ĐỒ HỌA MÁY TÍNH</div>
+            <h1>PAINTCRAFT 3D</h1>
+            <p id="overlay-desc" class="overlay-desc"></p>
+
+            <div id="level-selector-title" class="level-selector-title">CHỌN MÀN CHƠI</div>
             <div id="level-grid" class="level-grid"></div>
 
             <button id="btn-play" type="button">BẮT ĐẦU / TIẾP TỤC</button>
-            <p class="overlay-hint">
-                Phím nhanh trong game: <kbd>N</kbd> đổi màn kế tiếp • <kbd>B</kbd> bút vẽ biên Bresenham (trong Sandbox) • <kbd>M</kbd> tắt/bật tiếng.
-            </p>
+            <p id="overlay-hint" class="overlay-hint"></p>
         </div>
     </div>
 
