@@ -26,6 +26,10 @@ const MIME_TYPES = {
     '.jpg':  'image/jpeg',
     '.svg':  'image/svg+xml',
     '.ico':  'image/x-icon',
+    '.otf':  'font/otf',
+    '.ttf':  'font/ttf',
+    '.woff': 'font/woff',
+    '.woff2':'font/woff2',
 };
 
 function createRequestHandler() {

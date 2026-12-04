@@ -1,3 +1,38 @@
+/* ============================================================================
+   STYLE.CSS - Minecraft Pixel/Craft Bevel UI + Vietnamese Minecraft Font
+   ============================================================================ */
+
+@font-face {
+    font-family: 'MinecraftPixel';
+    src: url('./fonts/Pixelcraft.otf') format('opentype');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --mc-ink: #1a1714;
+    --mc-stone-bg: #7a7a7a;
+    --mc-stone-hi: #b5b5b5;
+    --mc-stone-lo: #4a4a4a;
+    --mc-stone-hover: #8d97b8;
+    --mc-green-bg: #4c8f32;
+    --mc-green-hi: #7fd459;
+    --mc-green-lo: #2e5c1d;
+    --mc-hud-bg: rgba(24, 21, 18, 0.86);
+    --mc-hud-border: #12100e;
+    --mc-hud-hi: #595248;
+    --mc-parchment: #faf0d4;
+    --mc-parchment-mid: #f2e2ba;
+    --mc-parchment-edge: #d8c08d;
+    --mc-parchment-ink: #22170e;
+    --mc-parchment-muted: #6e583b;
+    --mc-gold: #ffd447;
+    --mc-xp: #7ef241;
+    --font-pixel: 'MinecraftPixel', 'Silkscreen', Consolas, monospace;
+    --font-ui: 'MinecraftPixel', 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -9,9 +44,9 @@ html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #87c5ff;
-    font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
-    color: #f3f6fb;
+    background: #7ab8ff;
+    font-family: var(--font-ui);
+    color: #f6f2e9;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -19,12 +54,85 @@ button {
     font-family: inherit;
 }
 
+.hidden {
+    display: none !important;
+}
+
 #game-container {
     position: fixed;
     inset: 0;
 }
 
-/* ==================== CROSSHAIR ==================== */
+#hud-root {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+}
+
+/* ==================== MINECRAFT BUTTONS (BEVEL CUNG 3D) ==================== */
+.mc-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 22px;
+    background: var(--mc-stone-bg);
+    color: #ffffff;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.72);
+    border: 3px solid var(--mc-ink);
+    box-shadow:
+        inset 3px 3px 0 var(--mc-stone-hi),
+        inset -3px -3px 0 var(--mc-stone-lo),
+        0 4px 0 rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.06s steps(2), background-color 0.08s linear;
+}
+
+.mc-btn:hover {
+    background: #8a94b0;
+    box-shadow:
+        inset 3px 3px 0 #bec8e3,
+        inset -3px -3px 0 #555e78,
+        0 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.mc-btn:active {
+    transform: translateY(2px);
+    box-shadow:
+        inset 3px 3px 0 var(--mc-stone-lo),
+        inset -3px -3px 0 var(--mc-stone-hi);
+}
+
+.mc-btn-primary {
+    background: var(--mc-green-bg);
+    box-shadow:
+        inset 3px 3px 0 var(--mc-green-hi),
+        inset -3px -3px 0 var(--mc-green-lo),
+        0 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+.mc-btn-primary:hover {
+    background: #5ca83d;
+    box-shadow:
+        inset 3px 3px 0 #9ae876,
+        inset -3px -3px 0 #376e22,
+        0 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+.mc-btn-small {
+    min-height: 36px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+}
+
+/* ==================== CROSSHAIR (MINECRAFT PLUS) ==================== */
 #crosshair {
     position: fixed;
     top: 50%;
@@ -32,552 +140,1147 @@ button {
     transform: translate(-50%, -50%);
     pointer-events: none;
     z-index: 20;
-    transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
 #crosshair.mode-tps {
-    opacity: 0.55;
-    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.9);
 }
 
 #crosshair.mode-fps {
-    opacity: 0.98;
+    opacity: 1;
     transform: translate(-50%, -50%) scale(1.05);
-}
-
-#crosshair.on-canvas .ch-line,
-#crosshair.on-canvas .ch-dot {
-    background: #ffe066;
-    box-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
-}
-
-#crosshair.pen-mode .ch-line,
-#crosshair.pen-mode .ch-dot {
-    background: #ff8c3a;
-    box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
-}
-
-#crosshair.pen-mode.snapped .ch-line,
-#crosshair.pen-mode.snapped .ch-dot {
-    background: #3ef08a;
-    box-shadow: 0 0 8px rgba(62, 240, 138, 0.95);
 }
 
 .ch-line {
     position: absolute;
     background: #ffffff;
-    box-shadow: 0 0 3px rgba(0, 0, 0, 0.85);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8);
 }
 
-.ch-top    { width: 2px; height: 9px; left: -1px; top: -14px; }
-.ch-bottom { width: 2px; height: 9px; left: -1px; top: 5px; }
-.ch-left   { width: 9px; height: 2px; left: -14px; top: -1px; }
-.ch-right  { width: 9px; height: 2px; left: 5px; top: -1px; }
+.ch-top    { width: 2px; height: 8px; left: -1px; top: -12px; }
+.ch-bottom { width: 2px; height: 8px; left: -1px; top: 4px; }
+.ch-left   { width: 8px; height: 2px; left: -12px; top: -1px; }
+.ch-right  { width: 8px; height: 2px; left: 4px; top: -1px; }
 
 .ch-dot {
     position: absolute;
-    width: 4px;
-    height: 4px;
-    left: -2px;
-    top: -2px;
-    border-radius: 50%;
+    width: 2px;
+    height: 2px;
+    left: -1px;
+    top: -1px;
     background: #ffffff;
-    box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
 }
 
-/* ==================== HUD PANELS ==================== */
-.hud-panel {
+#crosshair.on-canvas .ch-line,
+#crosshair.on-canvas .ch-dot {
+    background: #ffe055;
+}
+
+#crosshair.pen-mode .ch-line,
+#crosshair.pen-mode .ch-dot {
+    background: #ff943d;
+}
+
+#crosshair.pen-mode.snapped .ch-line,
+#crosshair.pen-mode.snapped .ch-dot {
+    background: #54f57e;
+}
+
+/* ==================== HUD BOXES (PIXEL BEVEL GON GANG) ==================== */
+#hud-top-bar {
     position: fixed;
-    top: 14px;
-    background: rgba(18, 24, 38, 0.82);
-    border: 2px solid rgba(255, 255, 255, 0.18);
-    border-radius: 8px;
-    padding: 10px 14px;
-    backdrop-filter: blur(6px);
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
     pointer-events: none;
-    z-index: 15;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
 
-#hud-top-left {
-    left: 14px;
-    min-width: 294px;
+.mc-hud-box {
+    background: var(--mc-hud-bg);
+    border: 3px solid var(--mc-hud-border);
+    box-shadow:
+        inset 2px 2px 0 var(--mc-hud-hi),
+        inset -2px -2px 0 #090807;
+    padding: 8px 11px;
+    pointer-events: none;
 }
 
-#hud-top-right {
-    right: 14px;
-    font-size: 12px;
+.mc-hud-chip {
+    flex-shrink: 0;
+    background: rgba(24, 21, 18, 0.78);
+    border: 2px solid var(--mc-hud-border);
+    box-shadow: inset 2px 2px 0 #4d473f;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e8e0cf;
+    text-shadow: 1px 1px 0 #000;
+    white-space: nowrap;
 }
 
-/* ==================== PROGRESS PANEL (TOP CENTER) ==================== */
+/* Top Center: Progress & XP Bar */
 #progress-panel {
-    left: 50%;
-    transform: translateX(-50%);
-    min-width: 335px;
-    max-width: 455px;
-    padding: 9px 14px;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 470px;
+    margin: 0 auto;
 }
 
 .progress-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    font-size: 13px;
+    gap: 14px;
+    font-size: 11px;
     font-weight: 700;
     margin-bottom: 6px;
+    text-shadow: 1px 1px 0 #000;
 }
 
-#hud-match-percent {
-    font-family: Consolas, monospace;
-    font-size: 15px;
-    color: #facc4b;
+#hud-level-name {
+    color: #fff6de;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.timer-strip {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
+.timer-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 12px;
-    color: #c5d3ea;
-    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
-.timer-strip.hidden {
-    display: none;
-}
-
-.timer-strip strong {
-    font-family: Consolas, monospace;
+#hud-timer {
+    font-family: var(--font-pixel);
+    font-size: 11.5px;
     color: #ffffff;
 }
 
 #hud-timer.running {
-    color: #65e891;
+    color: var(--mc-xp);
 }
 
-#hud-best-time {
-    color: #ffe066;
+.timer-sep {
+    color: #7c7569;
 }
 
-.progress-track {
+.best-wrap {
+    color: var(--mc-gold);
+    font-family: var(--font-pixel);
+    font-size: 11px;
+}
+
+/* Minecraft XP Bar */
+.xp-bar-wrap {
+    position: relative;
     width: 100%;
-    height: 11px;
-    background: rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
+    height: 16px;
+    background: #1b2416;
+    border: 2px solid #0b0e09;
+    box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.65);
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.progress-track.hidden {
-    display: none;
-}
-
-#progress-fill {
+.xp-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #4ba3f5, #4cc373);
-    transition: width 0.2s ease;
+    background: linear-gradient(180deg, #98ff52 0%, #58c928 55%, #3d9918 100%);
+    transition: width 0.16s linear;
+}
+
+.xp-bar-ticks {
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent calc(10% - 2px),
+        rgba(10, 14, 9, 0.55) calc(10% - 2px),
+        rgba(10, 14, 9, 0.55) 10%
+    );
+}
+
+.xp-bar-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #ffffff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
 }
 
 #sandbox-bar {
-    margin-top: 2px;
-    padding: 5px 10px;
-    background: rgba(250, 204, 75, 0.16);
-    border: 1px solid rgba(250, 204, 75, 0.55);
-    border-radius: 6px;
-    font-size: 12px;
-    color: #ffe99e;
+    padding: 4px 8px;
+    background: #3d2e17;
+    border: 2px solid #b58432;
+    font-size: 11.5px;
+    color: #ffeab3;
     text-align: center;
-}
-
-#sandbox-bar.hidden {
-    display: none;
 }
 
 #win-banner {
-    margin-top: 8px;
-    padding: 6px 10px;
-    background: rgba(76, 195, 115, 0.22);
-    border: 1px solid #4cc373;
-    border-radius: 6px;
-    font-size: 12.5px;
+    margin-top: 6px;
+    padding: 5px 8px;
+    background: #23471b;
+    border: 2px solid #7ef241;
+    font-size: 12px;
     font-weight: 700;
-    color: #9ff5ba;
+    color: #d8ffbe;
     text-align: center;
+    text-shadow: 1px 1px 0 #000;
 }
 
-#win-banner.hidden {
-    display: none;
+/* Top Left: Compact Algorithm Telemetry */
+#hud-algo-panel {
+    width: 312px;
+    flex-shrink: 0;
 }
 
-/* ==================== ALGORITHM MODE PILLS ==================== */
 .algo-pills {
     display: flex;
-    gap: 6px;
-    margin-bottom: 8px;
+    gap: 4px;
+    margin-bottom: 7px;
 }
 
 .algo-pill {
     flex: 1;
     text-align: center;
-    font-size: 11.5px;
+    font-size: 10.5px;
     font-weight: 700;
-    padding: 4px 6px;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #b7c3d9;
+    padding: 4px 3px;
+    background: #3a3632;
+    border: 2px solid #141210;
+    box-shadow: inset 2px 2px 0 #59534c, inset -2px -2px 0 #24211e;
+    color: #c7bfb2;
+    text-shadow: 1px 1px 0 #000;
+    white-space: nowrap;
 }
 
 .algo-pill.active {
-    background: rgba(75, 163, 245, 0.28);
-    border-color: #67b7ff;
+    background: #3568a8;
+    border-color: #0e1a2b;
+    box-shadow: inset 2px 2px 0 #6ca6ed, inset -2px -2px 0 #1f406b;
     color: #ffffff;
-    box-shadow: 0 0 8px rgba(75, 163, 245, 0.35);
 }
 
-.hud-divider {
-    border: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    margin: 6px 0;
+.hud-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
 }
 
-.hud-title {
-    font-weight: 700;
-    font-size: 15px;
-    letter-spacing: 0.6px;
-    margin-bottom: 8px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.badge {
-    font-size: 11px;
-    font-weight: 700;
-    background: #4ba3f5;
-    color: #0b1829;
-    padding: 2px 7px;
-    border-radius: 4px;
-}
-
-.hud-subtitle {
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: 0.8px;
-    color: #9fb7e0;
-    margin-bottom: 6px;
-}
-
-.hud-row {
+.hud-stat {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    font-size: 12.5px;
-    padding: 2px 0;
-    color: #cfd8e8;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: #bfb6a7;
+    white-space: nowrap;
 }
 
-.hud-row strong {
-    font-family: Consolas, monospace;
+.hud-stat-wide {
+    grid-column: 1 / -1;
+    padding-top: 3px;
+    border-top: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.hud-stat strong {
+    font-family: var(--font-pixel);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
     color: #ffffff;
 }
 
-.accent-blue   { color: #67b7ff !important; }
-.accent-green  { color: #65e891 !important; }
-.accent-yellow { color: #facc4b !important; }
-.accent-orange { color: #ff9c4b !important; }
-.accent-red    { color: #ff7b7b !important; }
-.accent-muted  { color: #9aa7bd !important; }
-
-.controls-list {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    color: #dce4f2;
-}
+.c-gold   { color: var(--mc-gold) !important; }
+.c-green  { color: var(--mc-xp) !important; }
+.c-orange { color: #ffa047 !important; }
+.c-red    { color: #ff6e6e !important; }
 
 kbd {
     display: inline-block;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 4px;
-    padding: 0px 5px;
+    background: #2f2c28;
+    border: 1px solid #6b6359;
+    padding: 0 4px;
     font-family: Consolas, monospace;
-    font-size: 11px;
+    font-size: 10.5px;
+    color: #fff3d1;
+}
+
+/* ==================== ACTION PROMPT, TOAST & ITEM NAME ==================== */
+#item-action-prompt {
+    position: fixed;
+    bottom: 112px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(24, 21, 18, 0.9);
+    border: 2px solid #ffd447;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fff2b2;
+    text-shadow: 1px 1px 0 #000;
+    white-space: nowrap;
+}
+
+#item-action-prompt.clickable-lock-prompt {
+    pointer-events: auto;
+    cursor: pointer;
+    background: #2f5720;
+    border: 3px solid #131f0e;
+    box-shadow: inset 2px 2px 0 #7fd459, inset -2px -2px 0 #1e3b14, 0 4px 0 rgba(0, 0, 0, 0.4);
     color: #ffffff;
 }
 
-/* ==================== TOAST ==================== */
-#toast {
-    position: fixed;
-    bottom: 98px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(18, 24, 38, 0.92);
-    border: 2px solid #facc4b;
-    color: #fff6d6;
-    padding: 8px 16px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    z-index: 25;
-    pointer-events: none;
-    max-width: 85vw;
-    text-align: center;
-    transition: opacity 0.2s ease;
+#item-action-prompt.clickable-lock-prompt:hover {
+    background: #3d702a;
 }
 
-#toast.hidden {
+#toast {
+    position: fixed;
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #262018;
+    border: 3px solid #14100c;
+    box-shadow: inset 2px 2px 0 #d9a841, inset -2px -2px 0 #6e5018;
+    color: #fff4cf;
+    padding: 7px 15px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-shadow: 1px 1px 0 #000;
+    max-width: 82vw;
+    text-align: center;
+    z-index: 25;
+}
+
+#hotbar-item-label {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.88);
+    letter-spacing: 0.3px;
+    transition: opacity 0.35s ease;
+}
+
+#hotbar-item-label.fading {
     opacity: 0;
 }
 
-/* ==================== HOTBAR (MINECRAFT STYLE - 6 SLOTS) ==================== */
+/* ==================== MINECRAFT 9-SLOT HOTBAR ==================== */
 #hotbar {
     position: fixed;
-    bottom: 18px;
+    bottom: 14px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 8px;
-    background: rgba(20, 24, 34, 0.84);
-    padding: 8px 10px;
-    border: 3px solid #404b64;
-    border-radius: 8px;
-    z-index: 15;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    gap: 2px;
+    background: #242424;
+    padding: 4px;
+    border: 3px solid #111111;
+    box-shadow:
+        inset 2px 2px 0 #5c5c5c,
+        inset -2px -2px 0 #1a1a1a,
+        0 6px 0 rgba(0, 0, 0, 0.35);
+    pointer-events: auto;
 }
 
 .hotbar-slot {
-    width: 66px;
-    height: 62px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 3px solid #596580;
-    border-radius: 6px;
+    width: 60px;
+    height: 58px;
+    background: #8b8b8b;
+    border: 2px solid #373737;
+    box-shadow:
+        inset 3px 3px 0 #555555,
+        inset -2px -2px 0 #c6c6c6;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
     position: relative;
-    transition: transform 0.1s ease, border-color 0.12s ease;
+    cursor: pointer;
 }
 
-.hotbar-slot.eraser-slot {
-    border-style: dashed;
-    border-color: #93a6c9;
+.hotbar-slot.slot-sep {
+    margin-left: 5px;
+}
+
+.hotbar-slot.book-slot {
+    background: #7c756b;
 }
 
 .hotbar-slot.active {
-    border-style: solid;
-    border-color: #ffffff;
-    background: rgba(255, 255, 255, 0.22);
-    transform: translateY(-4px) scale(1.06);
-    box-shadow: 0 0 12px rgba(255, 255, 255, 0.45);
+    background: #a4a4a4;
+    outline: 3px solid #ffffff;
+    outline-offset: -1px;
+    box-shadow:
+        inset 3px 3px 0 #d9d9d9,
+        inset -3px -3px 0 #5c5c5c,
+        0 0 0 5px #141414;
+    z-index: 2;
+    transform: translateY(-2px);
+}
+
+.hotbar-slot.active .slot-key {
+    color: #161412;
+    text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .slot-key {
     position: absolute;
     top: 2px;
-    left: 5px;
-    font-size: 11px;
+    left: 4px;
+    font-family: var(--font-pixel);
+    font-size: 9.5px;
     font-weight: 700;
-    color: #cbd5e8;
-    font-family: Consolas, monospace;
+    color: #ffffff;
+    text-shadow: 1px 1px 0 #000;
+    line-height: 1;
 }
 
-.slot-swatch {
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
-    border: 2px solid rgba(0, 0, 0, 0.45);
-    box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.2), inset 3px 3px 0 rgba(255, 255, 255, 0.28);
+.slot-icon {
+    width: 34px;
+    height: 34px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+    margin-top: 2px;
 }
 
-.slot-name {
-    font-size: 9.8px;
-    color: #e4eaf5;
-    font-weight: 600;
+.slot-tag {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    right: 2px;
+    text-align: center;
+    font-size: 7.2px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 1px 1px 0 #000, -1px 0 0 #000;
     white-space: nowrap;
+    overflow: hidden;
+    letter-spacing: -0.35px;
 }
 
-/* ==================== START / PAUSE OVERLAY & LEVEL MENU ==================== */
-#overlay {
+/* ==================== TITLE SCREEN PANORAMA ==================== */
+#title-screen {
     position: fixed;
     inset: 0;
-    background: rgba(12, 18, 30, 0.74);
-    backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
+    background: radial-gradient(circle at center, rgba(16, 22, 32, 0.22) 0%, rgba(12, 16, 24, 0.62) 100%);
     z-index: 40;
 }
 
-#overlay.hidden {
-    display: none;
-}
-
-.overlay-card {
-    position: relative;
-    max-width: 630px;
-    width: 94%;
-    background: #1a2234;
-    border: 3px solid #3c4d70;
-    border-radius: 12px;
-    padding: 26px 28px 24px;
+.title-center {
     text-align: center;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    width: min(560px, 92vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
 }
 
-#btn-lang-toggle {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    background: rgba(255, 255, 255, 0.09);
-    border: 1.5px solid rgba(255, 255, 255, 0.25);
-    color: #eaf2ff;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 5px 11px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
-}
-
-#btn-lang-toggle:hover {
-    background: rgba(75, 163, 245, 0.28);
-    border-color: #67b7ff;
-}
-
-#btn-lang-toggle:active {
-    transform: scale(0.96);
-}
-
-.overlay-badge {
+.title-badge {
     display: inline-block;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.8px;
-    color: #0b1829;
-    background: #67b7ff;
-    padding: 4px 13px;
-    border-radius: 999px;
-    margin-bottom: 10px;
-}
-
-.overlay-card h1 {
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 1.6px;
-    margin-bottom: 8px;
-    color: #ffffff;
-}
-
-.overlay-desc {
-    font-size: 13.5px;
-    line-height: 1.55;
-    color: #c8d3e6;
-    margin-bottom: 16px;
-}
-
-.level-selector-title {
+    padding: 5px 14px;
+    background: #2f2318;
+    border: 3px solid #140f0a;
+    box-shadow: inset 2px 2px 0 #9c7244, inset -2px -2px 0 #1f160e;
     font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ffd86b;
+    text-shadow: 1px 1px 0 #000;
+}
+
+.title-logo-wrap {
+    position: relative;
+    padding: 8px 14px 36px;
+}
+
+.mc-logo {
+    font-family: var(--font-pixel);
+    font-size: clamp(32px, 5.2vw, 54px);
     font-weight: 700;
-    letter-spacing: 0.9px;
-    color: #95add6;
-    margin-bottom: 8px;
-    text-align: left;
+    letter-spacing: 2px;
+    color: #f7f2e3;
+    text-shadow:
+        0 4px 0 #8a7f6d,
+        0 7px 0 #3d372e,
+        4px 7px 0 #1a1714,
+        -3px 0 0 #1a1714,
+        3px 0 0 #1a1714,
+        0 -3px 0 #1a1714;
+    line-height: 1.1;
 }
 
-.level-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+.mc-splash {
+    position: absolute;
+    right: -10px;
+    bottom: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffff55;
+    text-shadow: 2px 2px 0 #3f3f00, -1px -1px 0 #262600;
+    transform: rotate(-6deg);
+    animation: mcSplashPulse 0.9s ease-in-out infinite alternate;
+    white-space: nowrap;
+}
+
+@keyframes mcSplashPulse {
+    from { transform: rotate(-6deg) scale(1); }
+    to   { transform: rotate(-6deg) scale(1.06); }
+}
+
+.title-sub {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f7f2e6;
+    background: rgba(20, 17, 14, 0.78);
+    border: 2px solid #12100d;
+    padding: 8px 14px;
+    text-shadow: 1px 1px 0 #000;
+    max-width: 490px;
+    line-height: 1.45;
+}
+
+.mc-menu-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(360px, 86vw);
+    margin-top: 6px;
+}
+
+.mc-menu-row {
+    display: flex;
+    gap: 10px;
+}
+
+.mc-menu-row .mc-btn:first-child {
+    flex: 1;
+}
+
+.title-hint {
+    margin-top: 4px;
+    padding: 7px 12px;
+    background: rgba(20, 17, 14, 0.78);
+    border: 2px solid #12100d;
+    font-size: 12px;
+    color: #eadec4;
+    text-shadow: 1px 1px 0 #000;
+}
+
+/* ==================== PAUSE SCREEN ==================== */
+#pause-screen {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 13, 12, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 42;
+}
+
+.pause-panel {
+    width: min(400px, 90vw);
+    background: #3b352d;
+    border: 4px solid #14110e;
+    box-shadow:
+        inset 3px 3px 0 #6b6154,
+        inset -3px -3px 0 #241f1a,
+        0 12px 0 rgba(0, 0, 0, 0.45);
+    padding: 24px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.mc-heading {
+    font-family: var(--font-pixel);
+    font-size: 20px;
+    color: #fff6dc;
+    text-shadow: 2px 2px 0 #000;
+}
+
+/* ==================== MINECRAFT WRITTEN BOOK OVERLAY (1 TRANG KHO DOC CHUAN BOOK.PNG) ==================== */
+#book-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 12, 10, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+}
+
+.book-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: min(515px, 94vw);
+    animation: mcBookOpen 0.09s steps(2) both;
+}
+
+@keyframes mcBookOpen {
+    from { transform: scale(0.95); }
+    to   { transform: scale(1); }
+}
+
+/* Bia da co dien Minecraft 1 trang kho doc voi chot dong */
+#book-frame {
+    position: relative;
+    width: 100%;
+    padding: 14px 16px 18px;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.06) 0 4px,
+            transparent 4px 12px
+        ),
+        #6e421f;
+    border: 4px solid #1d1007;
+    box-shadow:
+        inset 4px 4px 0 #9e6536,
+        inset -4px -4px 0 #40220c,
+        0 6px 0 #261408,
+        0 14px 0 rgba(0, 0, 0, 0.48);
+}
+
+#book-frame::before,
+#book-frame::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    height: 10px;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, #dea943 0 14px, transparent 14px calc(100% - 14px), #dea943 calc(100% - 14px));
+}
+#book-frame::before { top: 4px; }
+#book-frame::after  { bottom: 4px; }
+
+/* Ruy-bang danh dau sach (Xanh = Sach Man choi, Do = So Tay) */
+.book-ribbon {
+    position: absolute;
+    left: 34px;
+    bottom: -22px;
+    width: 24px;
+    height: 26px;
+    background: #2f6db8;
+    border: 3px solid #14100c;
+    border-top: none;
+    box-shadow: inset 3px 0 0 #5b99e6, inset -3px 0 0 #1c4478;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+    z-index: 3;
+}
+
+#book-frame[data-book="GUIDE_BOOK"] .book-ribbon {
+    background: #b52d26;
+    box-shadow: inset 3px 0 0 #e65c55, inset -3px 0 0 #6e1612;
+}
+
+/* Tap giay xep lop o mep phai & day giong book.png Minecraft */
+.book-pages-stack {
+    background: #c7ad7c;
+    border: 3px solid #302011;
+    padding: 0 7px 9px 4px;
+    box-shadow:
+        inset -3px 0 0 #e8d8b0,
+        inset 0 -3px 0 #9c8254,
+        inset 0 -6px 0 #e0d0a4;
+}
+
+.book-single-page {
+    display: flex;
+    flex-direction: column;
+    height: min(595px, calc(86vh - 86px));
+    padding: 16px 22px 12px;
+    background-color: var(--mc-parchment);
+    background-image:
+        radial-gradient(rgba(138, 107, 62, 0.11) 1px, transparent 0),
+        radial-gradient(rgba(138, 107, 62, 0.07) 1px, transparent 0);
+    background-size: 16px 16px;
+    background-position: 0 0, 8px 8px;
+    border: 3px solid #755b37;
+    box-shadow:
+        inset 6px 0 0 rgba(168, 138, 92, 0.28),
+        inset 0 3px 0 #fff9e6,
+        inset 0 -3px 0 #e2cda0;
+    color: var(--mc-parchment-ink);
+    overflow: hidden;
+}
+
+.book-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #7d6442;
+}
+
+.book-meta-title {
+    font-weight: 700;
+    color: #7d5b32;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#book-page-indicator {
+    font-family: var(--font-pixel);
+    font-size: 13.5px;
+    color: #6b5333;
+    white-space: nowrap;
+}
+
+.book-page-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     gap: 8px;
-    margin-bottom: 18px;
+    overflow-y: auto;
+    padding-right: 2px;
 }
 
-.level-btn {
-    background: rgba(255, 255, 255, 0.06);
-    border: 2px solid rgba(255, 255, 255, 0.15);
-    border-radius: 8px;
-    padding: 10px 12px;
+.book-page-body.page-flip-in {
+    animation: mcPageFlip 0.1s steps(2) both;
+}
+
+@keyframes mcPageFlip {
+    from { transform: translateX(6px); }
+    to   { transform: translateX(0); }
+}
+
+.book-page-body::-webkit-scrollbar {
+    width: 6px;
+}
+.book-page-body::-webkit-scrollbar-thumb {
+    background: #9c7e4e;
+}
+
+.book-page-heading {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1c1209;
+    padding-bottom: 7px;
+    border-bottom: 3px solid #cbb180;
+    letter-spacing: 0.2px;
+}
+
+.book-page-note {
+    font-size: 12.2px;
+    line-height: 1.42;
+    color: #4f3c24;
+}
+
+.book-section-label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #4d3216;
+    margin-top: 6px;
+}
+
+/* Level list: chu TO ro, hover highlight muc vang chuan sach Minecraft */
+.book-level-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.book-level-item {
+    width: 100%;
     text-align: left;
-    color: #e6eefc;
+    padding: 9px 12px;
+    background: rgba(217, 194, 146, 0.34);
+    border: 2px solid #bfa370;
+    border-left: 5px solid #8a6c40;
+    color: var(--mc-parchment-ink);
     cursor: pointer;
-    transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 
-.level-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.32);
+.book-level-item:hover {
+    background: rgba(255, 232, 166, 0.8);
+    border-color: #3d240d;
 }
 
-.level-btn.selected {
-    background: rgba(75, 163, 245, 0.22);
-    border-color: #67b7ff;
-    box-shadow: 0 0 12px rgba(75, 163, 245, 0.28);
+.book-level-item.selected {
+    background: #d5e8bf;
+    border: 2px solid #2b6b1e;
+    border-left: 6px solid #2b6b1e;
 }
 
-.level-btn.sandbox-btn {
-    grid-column: 1 / -1;
-    background: rgba(250, 204, 75, 0.09);
-    border-color: rgba(250, 204, 75, 0.35);
+.book-level-item.is-sandbox {
+    background: #f5dfb0;
+    border-color: #b0731e;
+    border-left: 5px solid #a86411;
 }
 
-.level-btn.sandbox-btn.selected {
-    background: rgba(250, 204, 75, 0.22);
-    border-color: #facc4b;
-}
-
-.level-btn-top {
+.book-level-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+    font-size: 13.5px;
     font-weight: 700;
-    font-size: 13px;
     margin-bottom: 3px;
 }
 
-.level-btn-sub {
-    font-size: 11.5px;
-    color: #aab8d1;
-}
-
-.level-done-tag {
+.book-level-sub {
     font-size: 11px;
-    font-weight: 700;
-    color: #65e891;
+    color: #59442b;
+    line-height: 1.35;
+}
+
+.book-record-tag {
+    font-family: var(--font-pixel);
+    font-size: 11px;
+    padding: 2px 6px;
+    background: #3d6e26;
+    color: #fff9d6;
     white-space: nowrap;
-    flex-shrink: 0;
-    font-family: Consolas, monospace;
 }
 
-#btn-play {
-    background: linear-gradient(180deg, #5cd882, #38a85e);
-    color: #0b1f12;
-    border: none;
-    border-bottom: 4px solid #267741;
-    border-radius: 8px;
-    padding: 12px 34px;
-    font-size: 15.5px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
+.book-sandbox-tag {
+    font-family: var(--font-pixel);
+    font-size: 10px;
+    padding: 2px 6px;
+    background: #a35c14;
+    color: #fff5d6;
+    white-space: nowrap;
+}
+
+/* Trang 2: Thuat toan & Toc do (chu TO!) */
+.book-algo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.book-choice-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    padding: 10px 12px;
+    background: rgba(217, 194, 146, 0.36);
+    border: 2px solid #b59a69;
+    color: var(--mc-parchment-ink);
     cursor: pointer;
-    transition: transform 0.08s ease, filter 0.12s ease;
 }
 
-#btn-play:hover {
-    filter: brightness(1.07);
+.book-choice-btn:hover {
+    background: rgba(255, 232, 166, 0.78);
+    border-color: #3d240d;
 }
 
-#btn-play:active {
-    transform: translateY(2px);
+.book-choice-btn strong {
+    display: block;
+    font-size: 14.5px;
+    margin-bottom: 2px;
 }
 
-.overlay-hint {
-    margin-top: 12px;
+.book-choice-btn small {
+    display: block;
+    font-size: 11.5px;
+    color: #59432a;
+    line-height: 1.35;
+}
+
+.book-choice-btn.active {
+    background: #cbe0f5;
+    border: 3px solid #22548a;
+}
+
+.book-key-chip {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-pixel);
+    font-size: 15px;
+    background: #382b1e;
+    color: #ffd86b;
+}
+
+.book-speed-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.book-speed-btn {
+    padding: 11px 6px;
+    background: rgba(217, 194, 146, 0.42);
+    border: 2px solid #9c8150;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--mc-parchment-ink);
+    cursor: pointer;
+}
+
+.book-speed-btn:hover {
+    background: rgba(255, 232, 166, 0.8);
+}
+
+.book-speed-btn.active {
+    background: #d5e8bf;
+    border: 3px solid #2b6b1e;
+    color: #193d12;
+}
+
+/* Trang 3: Cong tac cai dat (xep doc chu to ro) */
+.book-toggle-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.book-toggle-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: rgba(217, 194, 146, 0.4);
+    border: 2px solid #9c8150;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--mc-parchment-ink);
+    cursor: pointer;
+}
+
+.book-toggle-btn:hover {
+    background: rgba(255, 232, 166, 0.8);
+}
+
+.book-toggle-btn.on {
+    background: #d5e8bf;
+    border: 2px solid #2b6b1e;
+}
+
+.book-action-btn {
+    margin-top: auto;
+    padding: 13px 12px;
+    background: #9e372f;
+    border: 3px solid #3d120e;
+    box-shadow: inset 2px 2px 0 #c9584f, inset -2px -2px 0 #6b1d17;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-shadow: 1px 1px 0 #000;
+    cursor: pointer;
+}
+
+.book-action-btn:hover {
+    background: #b84239;
+}
+
+/* Guide Book: chu TO ro rang tren 5 trang lat! */
+.book-step-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.book-step-list li {
+    display: flex;
+    gap: 9px;
+    font-size: 11.8px;
+    line-height: 1.38;
+}
+
+.book-step-num {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: #593518;
+    color: #fff4d1;
+    font-family: var(--font-pixel);
     font-size: 12px;
-    color: #9cb0d1;
+    margin-top: 1px;
+}
+
+.book-key-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.book-key-line {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0;
+    border-bottom: 2px dotted #c4aa78;
+    font-size: 12px;
+    line-height: 1.32;
+}
+
+.book-key-line kbd {
+    align-self: flex-start;
+    background: #3d2c1b;
+    border: 2px solid #21150a;
+    color: #ffe38f;
+    padding: 1px 6px;
+    font-family: var(--font-pixel);
+    font-size: 11.5px;
+}
+
+.book-theory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.book-theory-card {
+    padding: 7px 10px;
+    background: rgba(217, 194, 146, 0.36);
+    border-left: 5px solid #6b3f1e;
+}
+
+.book-theory-title {
+    font-size: 12.8px;
+    font-weight: 700;
+    color: #3d210b;
+    margin-bottom: 2px;
+}
+
+.book-theory-body {
+    font-size: 11px;
+    line-height: 1.38;
+    color: #382818;
+}
+
+.book-score-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.book-score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 13px;
+    background: rgba(217, 194, 146, 0.42);
+    border: 2px solid #a88b59;
+    font-size: 14px;
+}
+
+.book-score-row span {
+    font-family: var(--font-pixel);
+    font-size: 13px;
+    color: #4a351c;
+}
+
+.book-tip-box {
+    margin-top: auto;
+    padding: 7px 10px;
+    background: #d5e8bf;
+    border: 2px solid #3c6e29;
+    font-size: 11px;
+    line-height: 1.38;
+    color: #1f3b14;
+}
+
+/* Hang mui ten lat trang goc duoi trai / phai dung book.png Minecraft */
+.book-nav-row {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    min-height: 36px;
+}
+
+.book-nav-hint {
+    font-size: 11.5px;
+    color: #9c835d;
+}
+
+.mc-book-arrow {
+    background: transparent;
+    border: none;
+    padding: 2px 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.06s steps(2);
+}
+
+.mc-book-arrow .arrow-outline { fill: #2b1a0c; }
+.mc-book-arrow .arrow-fill    { fill: #8c2f23; }
+.mc-book-arrow .arrow-hi      { fill: #c44a39; }
+
+.mc-book-arrow:hover:not(:disabled) {
+    transform: scale(1.12);
+}
+.mc-book-arrow:hover:not(:disabled) .arrow-fill { fill: #d63e2d; }
+.mc-book-arrow:hover:not(:disabled) .arrow-hi   { fill: #ff8566; }
+
+.mc-book-arrow:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+/* Nut Done chuan Minecraft nam tach rieng duoi quyen sach */
+.book-done-bar {
+    display: flex;
+    justify-content: center;
+}
+
+.book-done-btn {
+    min-width: 260px;
+    font-size: 15px;
+}
+
+/* Responsive fallback for narrow viewports */
+@media (max-width: 780px) {
+    .book-spread {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+    }
+    .book-spine {
+        height: 8px;
+    }
+    .hotbar-slot {
+        width: 44px;
+        height: 44px;
+    }
+    .slot-icon {
+        width: 26px;
+        height: 26px;
+    }
+    #hud-quick-hint {
+        display: none;
+    }
 }

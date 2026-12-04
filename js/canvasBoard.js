@@ -117,6 +117,17 @@ function renderGridToImageData(grid, imageData, width, height, opts = {}) {
         data[p + 3] = 255;
     }
 
+    if (opts.frontierJobs && opts.frontierJobs.length > 0) {
+        const fRgb = GRID_CONFIG.frontierRgb;
+        for (const job of opts.frontierJobs) {
+            if (!job.done && job.forEachFrontier) {
+                job.forEachFrontier((fx, fy) => {
+                    blendPixelRGBA(data, width, height, fx, fy, fRgb, 0.78);
+                });
+            }
+        }
+    }
+
     if (opts.seedMarker) {
         drawMarkerDot(data, width, height, opts.seedMarker.x, opts.seedMarker.y, [15, 15, 15], [255, 255, 255]);
     }
@@ -188,9 +199,11 @@ export class CanvasBoard {
         this.refTexture.minFilter = THREE.NearestFilter;
         this.refTexture.colorSpace = THREE.SRGBColorSpace;
 
-        // Trang thai loang mau & Sandbox nam cham
-        this.activeJob = null;
+        // Trang thai loang mau song song (nhieu vung) & phan vung O(1)
+        this.activeJobs = [];
+        this.regionMap = new Int16Array(this.width * this.height);
         this.showSeedMarker = true;
+        this.showFrontierGlow = true;
         this.lastSeed = null;
 
         this.penOverlayActive = false;
@@ -220,7 +233,7 @@ export class CanvasBoard {
         this.levelIndex = ((index % len) + len) % len;
         this.level = LEVELS[this.levelIndex];
 
-        this.activeJob = null;
+        this.activeJobs = [];
         this.lastSeed = null;
         this.penOverlayActive = false;
         this.pendingLineStart = null;
@@ -273,34 +286,34 @@ export class CanvasBoard {
             '• Bấm [6] Sơn Trắng tẩy | [C] Xóa làm lại',
         ];
 
-        ctx.fillStyle = '#182236';
+        ctx.fillStyle = '#201c18';
         ctx.fillRect(0, 0, w, h);
 
-        ctx.strokeStyle = '#4ba3f5';
+        ctx.strokeStyle = '#c89b46';
         ctx.lineWidth = 8;
         ctx.strokeRect(12, 12, w - 24, h - 24);
 
-        ctx.fillStyle = '#facc4b';
-        ctx.font = '700 28px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = '#ffd859';
+        ctx.font = '700 24px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(title, w / 2, 64);
+        ctx.fillText(title, w / 2, 62);
 
-        ctx.fillStyle = '#8ef5b0';
-        ctx.font = '700 17px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-        ctx.fillText(subtitle, w / 2, 102);
+        ctx.fillStyle = '#9be870';
+        ctx.font = '600 13.5px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(subtitle, w / 2, 98);
 
         ctx.textAlign = 'left';
-        ctx.font = '16.5px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
-        ctx.fillStyle = '#ffffff';
+        ctx.font = '500 13px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillStyle = '#f5eedc';
         lines.forEach((line, i) => {
-            ctx.fillText(line, 28, 146 + i * 31);
+            ctx.fillText(line, 24, 144 + i * 31);
         });
 
         this.refTexture.needsUpdate = true;
     }
 
     resetMainGrid() {
-        this.activeJob = null;
+        this.activeJobs = [];
         this.lastSeed = null;
         this.pendingLineStart = null;
         this.sandboxVertices = [];
@@ -310,6 +323,7 @@ export class CanvasBoard {
 
         this.grid.fill(CELL_BG);
         this.level.drawBoundaries(this.grid, this.width, this.height);
+        this._rebuildRegionMap();
 
         this.lastStats.seedX = null;
         this.lastStats.seedY = null;
@@ -319,6 +333,65 @@ export class CanvasBoard {
 
         this._recomputeMatch();
         this._syncMainTexture();
+    }
+
+    // Gan ma so vung kin (1, 2, 3...) ngan cach boi CELL_BOUNDARY de nhan dien cung vung trong O(1)
+    _rebuildRegionMap() {
+        const w = this.width;
+        const h = this.height;
+        const total = w * h;
+        const map = this.regionMap;
+        map.fill(0);
+
+        const qx = new Int16Array(total);
+        const qy = new Int16Array(total);
+        let regionId = 0;
+
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const startIdx = y * w + x;
+                if (map[startIdx] !== 0 || this.grid[startIdx] === CELL_BOUNDARY) continue;
+
+                regionId++;
+                let head = 0;
+                let tail = 0;
+                map[startIdx] = regionId;
+                qx[tail] = x;
+                qy[tail] = y;
+                tail++;
+
+                while (head < tail) {
+                    const px = qx[head];
+                    const py = qy[head];
+                    head++;
+
+                    if (px + 1 < w) {
+                        const ni = py * w + (px + 1);
+                        if (map[ni] === 0 && this.grid[ni] !== CELL_BOUNDARY) {
+                            map[ni] = regionId; qx[tail] = px + 1; qy[tail] = py; tail++;
+                        }
+                    }
+                    if (px - 1 >= 0) {
+                        const ni = py * w + (px - 1);
+                        if (map[ni] === 0 && this.grid[ni] !== CELL_BOUNDARY) {
+                            map[ni] = regionId; qx[tail] = px - 1; qy[tail] = py; tail++;
+                        }
+                    }
+                    if (py + 1 < h) {
+                        const ni = (py + 1) * w + px;
+                        if (map[ni] === 0 && this.grid[ni] !== CELL_BOUNDARY) {
+                            map[ni] = regionId; qx[tail] = px; qy[tail] = py + 1; tail++;
+                        }
+                    }
+                    if (py - 1 >= 0) {
+                        const ni = (py - 1) * w + px;
+                        if (map[ni] === 0 && this.grid[ni] !== CELL_BOUNDARY) {
+                            map[ni] = regionId; qx[tail] = px; qy[tail] = py - 1; tail++;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // ==================== SANDBOX NAM CHAM HUT DINH A/B ====================
@@ -388,13 +461,10 @@ export class CanvasBoard {
             return { stage: 'FIRST_POINT', a: this.pendingLineStart, snapped: resolved.snapped };
         }
 
-        if (this.activeJob && !this.activeJob.done) {
-            this.activeJob.flush();
-        }
-
         const a = this.pendingLineStart;
         const b = { x: px, y: py };
         drawLineBresenham(this.grid, this.width, this.height, a.x, a.y, b.x, b.y, CELL_BOUNDARY);
+        this._rebuildRegionMap();
         this._addSandboxVertex(a.x, a.y);
         this._addSandboxVertex(b.x, b.y);
         this.pendingLineStart = null;
@@ -403,12 +473,29 @@ export class CanvasBoard {
         return { stage: 'LINE_DRAWN', a, b, count: this.sandboxLineCount, snapped: resolved.snapped };
     }
 
-    // ==================== BOUNDARY FILL ====================
+    // ==================== BOUNDARY FILL (SONG SONG + AN DE CUNG VUNG) ====================
     startFill(sx, sy, paintEntry, mode) {
-        if (this.activeJob && !this.activeJob.done) {
-            this.activeJob.flush();
-            this._recomputeMatch();
+        if (sx < 0 || sx >= this.width || sy < 0 || sy >= this.height) {
+            return { status: 'OUT_OF_BOUNDS' };
         }
+        const curCell = this.grid[sy * this.width + sx];
+        if (curCell === CELL_BOUNDARY) return { status: 'BOUNDARY' };
+        if (curCell === paintEntry.id) return { status: 'SAME_COLOR' };
+
+        const regionId = this.regionMap[sy * this.width + sx];
+
+        // Neu dang co mau KHAC loang do trong CUNG 1 VUNG KIN:
+        // -> Ngung ngay mau cu tai dung vi tri dang dung (KHONG flush!), de mau moi an dan de len!
+        // Con cac vung KHAC thi giu nguyen cho chay het song song!
+        let interruptedOld = false;
+        this.activeJobs = this.activeJobs.filter((existing) => {
+            if (existing.done) return false;
+            if (existing.regionId === regionId && existing.fillColor !== paintEntry.id) {
+                interruptedOld = true;
+                return false;
+            }
+            return true;
+        });
 
         const job = createBoundaryFillJob(
             this.grid,
@@ -421,12 +508,10 @@ export class CanvasBoard {
             CELL_BOUNDARY
         );
         if (!job) return { status: 'OUT_OF_BOUNDS' };
+        if (job.blockedReason) return { status: job.blockedReason };
 
-        if (job.blockedReason) {
-            return { status: job.blockedReason };
-        }
-
-        this.activeJob = job;
+        job.regionId = regionId;
+        this.activeJobs.push(job);
         this.lastSeed = { x: sx, y: sy };
         this.lastStats = {
             mode,
@@ -438,6 +523,7 @@ export class CanvasBoard {
             colorName: paintEntry.name,
         };
 
+        if (interruptedOld) this._recomputeMatch();
         this._syncMainTexture();
         return {
             status: 'STARTED',
@@ -452,23 +538,42 @@ export class CanvasBoard {
         return this.showSeedMarker;
     }
 
+    toggleFrontierGlow() {
+        this.showFrontierGlow = !this.showFrontierGlow;
+        this._syncMainTexture();
+        return this.showFrontierGlow;
+    }
+
     update(pixelsPerFrame) {
-        if (!this.activeJob || this.activeJob.done) return false;
+        if (this.activeJobs.length === 0) return false;
 
-        const changed = this.activeJob.step(pixelsPerFrame);
-        this.lastStats.filledCount = this.activeJob.filledCount;
-        this.lastStats.maxContainer = this.activeJob.maxContainer;
-        this.lastStats.stackOverflowed = this.activeJob.stackOverflowed;
+        let anyChanged = false;
+        let anyFinished = false;
+        const latestJob = this.activeJobs[this.activeJobs.length - 1];
 
-        if (changed || this.activeJob.done) {
+        for (const job of this.activeJobs) {
+            if (job.done) continue;
+            const changed = job.step(pixelsPerFrame);
+            if (changed) anyChanged = true;
+            if (job.done) anyFinished = true;
+        }
+
+        if (latestJob) {
+            this.lastStats.filledCount = latestJob.filledCount;
+            this.lastStats.maxContainer = latestJob.maxContainer;
+            this.lastStats.stackOverflowed = latestJob.stackOverflowed;
+        }
+
+        if (anyFinished) {
+            this.activeJobs = this.activeJobs.filter((j) => !j.done);
+            this._recomputeMatch();
+        }
+
+        if (anyChanged || anyFinished) {
             this._syncMainTexture();
         }
 
-        if (this.activeJob.done) {
-            this._recomputeMatch();
-            return true;
-        }
-        return false;
+        return anyFinished;
     }
 
     _recomputeMatch() {
@@ -509,6 +614,7 @@ export class CanvasBoard {
     _syncMainTexture() {
         renderGridToImageData(this.grid, this.mainImageData, this.width, this.height, {
             seedMarker: this.showSeedMarker ? this.lastSeed : null,
+            frontierJobs: this.showFrontierGlow ? this.activeJobs : null,
             penOverlayActive: this.penOverlayActive,
             sandboxVertices: this.sandboxVertices,
             lineStartMarker: this.pendingLineStart,

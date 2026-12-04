@@ -1,6 +1,6 @@
 // ============================================================================
 // HIGHSCORE.JS - Luu tru ky luc thoi gian (localStorage) & Bang Highscore 3D
-// Ho tro da ngon ngu VI / EN dong bo theo I18nManager
+// Phong cach bang da den / vien vang Minecraft, dong bo VI / EN
 // ============================================================================
 
 import * as THREE from 'three';
@@ -99,20 +99,29 @@ export class HighscoreManager {
         const t = i18n.t;
         const curLvlText = i18n.getLevelText(currentLevel.id);
 
-        ctx.fillStyle = '#151d2e';
+        // Nen bang da phien / bang den kieu Minecraft
+        ctx.fillStyle = '#201c18';
         ctx.fillRect(0, 0, w, h);
 
-        ctx.strokeStyle = '#facc4b';
-        ctx.lineWidth = 6;
+        // Luoi pixel nhe o nen
+        ctx.fillStyle = 'rgba(255, 240, 210, 0.03)';
+        for (let gy = 16; gy < h - 16; gy += 16) {
+            for (let gx = 16; gx < w - 16; gx += 16) {
+                if (((gx + gy) / 16) % 2 === 0) ctx.fillRect(gx, gy, 16, 16);
+            }
+        }
+
+        ctx.strokeStyle = '#c89b46';
+        ctx.lineWidth = 8;
         ctx.strokeRect(10, 10, w - 20, h - 20);
 
-        ctx.fillStyle = '#facc4b';
-        ctx.font = 'bold 26px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = '#ffd859';
+        ctx.font = '700 23px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(t.hsTitle, w / 2, 50);
+        ctx.fillText(`★ ${t.hsTitle} ★`, w / 2, 50);
 
-        ctx.fillStyle = '#8ec5ff';
-        ctx.font = 'bold 18px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = '#9be870';
+        ctx.font = '600 14.5px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
         ctx.fillText(
             currentLevel.isSandbox ? t.hsSummaryHeader : `${t.hsTopPrefix} ${curLvlText.name}`,
             w / 2,
@@ -122,37 +131,41 @@ export class HighscoreManager {
         let y = 118;
         if (!currentLevel.isSandbox) {
             const top = this.getTopScores(currentLevel.id);
-            const medals = ['🥇', '🥈', '🥉'];
+            const badges = ['#1', '#2', '#3'];
+            const badgeColors = ['#ffd859', '#d5dde8', '#e09b63'];
             ctx.textAlign = 'left';
             for (let i = 0; i < 3; i++) {
-                ctx.fillStyle = i === 0 ? 'rgba(250, 204, 75, 0.16)' : 'rgba(255, 255, 255, 0.06)';
+                ctx.fillStyle = i === 0 ? 'rgba(255, 216, 89, 0.14)' : 'rgba(255, 255, 255, 0.05)';
                 ctx.fillRect(28, y - 22, w - 56, 32);
 
+                ctx.fillStyle = badgeColors[i];
+                ctx.font = '700 15px "MinecraftPixel", Consolas, monospace';
+                ctx.fillText(badges[i], 40, y);
+
                 if (top[i]) {
-                    ctx.fillStyle = i === 0 ? '#ffe066' : '#e6eefc';
-                    ctx.font = 'bold 17px Consolas, monospace';
+                    ctx.fillStyle = i === 0 ? '#ffe787' : '#f0e9db';
                     ctx.fillText(
-                        `${medals[i]} #${i + 1}  ${formatTimeMs(top[i].timeMs)}  (${top[i].shots} ${t.hsShotsUnit} • ${top[i].mode})`,
-                        40,
+                        `${formatTimeMs(top[i].timeMs)} (${top[i].shots} ${t.hsShotsUnit} • ${top[i].mode})`,
+                        80,
                         y
                     );
                 } else {
-                    ctx.fillStyle = '#6f7e99';
-                    ctx.font = '16px Consolas, monospace';
-                    ctx.fillText(`${medals[i]} #${i + 1}  --:--.-  ${t.hsNoRecord}`, 40, y);
+                    ctx.fillStyle = '#7e7568';
+                    ctx.font = '500 14px "MinecraftPixel", Consolas, monospace';
+                    ctx.fillText(`--:--.-  ${t.hsNoRecord}`, 80, y);
                 }
                 y += 38;
             }
         } else {
-            ctx.fillStyle = '#cbd6ea';
-            ctx.font = '17px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+            ctx.fillStyle = '#dfd5c3';
+            ctx.font = '500 14.5px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText(t.hsSandboxNote1, w / 2, 130);
             ctx.fillText(t.hsSandboxNote2, w / 2, 158);
             y = 202;
         }
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.strokeStyle = 'rgba(200, 155, 70, 0.35)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(28, y + 4);
@@ -160,8 +173,8 @@ export class HighscoreManager {
         ctx.stroke();
 
         y += 32;
-        ctx.fillStyle = '#65e891';
-        ctx.font = 'bold 16px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = '#9be870';
+        ctx.font = '700 14px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(t.hsBestAllTitle, w / 2, y);
         y += 28;
@@ -177,17 +190,17 @@ export class HighscoreManager {
             const best = this.getBestTime(lvl.id);
             const lvlText = i18n.getLevelText(lvl.id);
             ctx.fillStyle = lvl.id === currentLevel.id
-                ? 'rgba(75, 163, 245, 0.24)'
-                : 'rgba(255, 255, 255, 0.06)';
+                ? 'rgba(126, 242, 65, 0.18)'
+                : 'rgba(255, 255, 255, 0.05)';
             ctx.fillRect(bx, by - 21, 220, 35);
 
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 14px "Be Vietnam Pro", "Segoe UI", Arial, sans-serif';
+            ctx.fillStyle = '#fff5df';
+            ctx.font = '600 13px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';
             ctx.fillText(`${lvlText.shortName}:`, bx + 10, by + 2);
 
-            ctx.fillStyle = best !== null ? '#ffe066' : '#7b8aa6';
-            ctx.font = 'bold 15px Consolas, monospace';
-            ctx.fillText(best !== null ? formatTimeMs(best) : '--:--.-', bx + 86, by + 2);
+            ctx.fillStyle = best !== null ? '#ffd859' : '#7e7568';
+            ctx.font = '700 13.5px "MinecraftPixel", Consolas, monospace';
+            ctx.fillText(best !== null ? formatTimeMs(best) : '--:--.-', bx + 94, by + 2);
         });
 
         this.boardTexture.needsUpdate = true;

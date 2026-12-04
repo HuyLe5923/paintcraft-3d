@@ -3,3 +3,8 @@ Thumbs.db
 desktop.ini
 .vscode/
 *.log
+
+# Internal project/agent markdown docs (local only)
+*.md
+**/*.md
+!README.md

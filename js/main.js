@@ -1,5 +1,5 @@
 // ============================================================================
-// MAIN.JS - Game Loop, Da Ngon Ngu VI/EN, Timer + Highscore 3D, Nam cham Sandbox
+// MAIN.JS - Game Loop, Minecraft UI State Machine, 9-Slot Hotbar & 2 Books
 // ============================================================================
 
 import * as THREE from 'three';
@@ -8,7 +8,9 @@ import {
     FILL_MODES,
     FILL_SPEEDS,
     GRID_CONFIG,
+    HOTBAR_SLOTS,
     PAINT_PALETTE,
+    WORLD_CONFIG,
 } from './config.js';
 import { I18nManager } from './i18n.js';
 import { LEVELS } from './levels.js';
@@ -19,8 +21,10 @@ import { Player } from './player.js';
 import { CameraController } from './camera.js';
 import { ProjectileSystem } from './projectile.js';
 import { SoundManager } from './sound.js';
+import { BookController } from './books.js';
+import { getHotbarIconDataUrl } from './textures.js';
 
-// ==================== 1. KHOI TAO RENDERER, SCENE & I18N ====================
+// ==================== 1. RENDERER (ACES FILMIC + SOFT SHADOWS) ====================
 const i18n = new I18nManager();
 
 const container = document.getElementById('game-container');
@@ -30,7 +34,7 @@ const camera = new THREE.PerspectiveCamera(
     CAMERA_CONFIG.tpsFov,
     window.innerWidth / window.innerHeight,
     0.08,
-    120
+    160
 );
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -39,9 +43,11 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.04;
 container.appendChild(renderer.domElement);
 
-// ==================== 2. DUNG BOARD, HIGHSCORE 3D, WORLD, PLAYER & DAN ====================
+// ==================== 2. CORE SYSTEMS ====================
 const canvasBoard = new CanvasBoard(0, i18n);
 const highscore = new HighscoreManager();
 highscore.renderBoardTexture(canvasBoard.level, i18n);
@@ -55,8 +61,13 @@ const sound = new SoundManager();
 const raycaster = new THREE.Raycaster();
 const screenCenter = new THREE.Vector2(0, 0);
 const muzzleWorldPos = new THREE.Vector3();
+const winConfettiPos = new THREE.Vector3(
+    WORLD_CONFIG.mainFrame.x,
+    WORLD_CONFIG.mainFrame.y,
+    WORLD_CONFIG.mainFrame.z
+);
 
-// ==================== 3. TRANG THAI GAME, TIMER & INPUT ====================
+// ==================== 3. STATE ====================
 const input = {
     forward: false,
     backward: false,
@@ -67,57 +78,74 @@ const input = {
     aimToggle: false,
 };
 
-let currentColorIndex = 0;
+let uiMode = 'TITLE'; // 'TITLE' | 'PLAYING' | 'BOOK' | 'PAUSED'
+let hasEnteredGame = false;
+let bookReturnToTitle = false;
+let lastPointerUnlockAt = 0;
+let lockCooldownPrompt = false;
+let lockPromptTimer = null;
+
+let activeSlotIndex = 0;      // 0..8 tren Hotbar 9 o
+let lastPaintSlotIndex = 0;   // 0..5 de tu quay ve sung son khi dong sach
 let currentFillMode = 'QUEUE';
 let currentSpeedIndex = 1;
-let sandboxPenMode = false;
 let isLocked = false;
 let lastAimHit = null;
 let toastTimer = null;
+let itemLabelTimer = null;
 
-// Bo dem thoi gian cho tung man (chi bat dau dem khi phat ban dau tien ban len tranh)
+// Timer cho tung man
 let timerState = 'IDLE'; // 'IDLE' | 'RUNNING' | 'FINISHED'
 let elapsedMs = 0;
 let shotsCount = 0;
 let celebratedWin = false;
 let lastWinRecord = null;
-const completedLevelIds = new Set();
 
-for (const lvl of LEVELS) {
-    if (!lvl.isSandbox && highscore.getBestTime(lvl.id) !== null) {
-        completedLevelIds.add(lvl.id);
+// Dirty-check cache cho HUD (khong ghi DOM vo ich 60fps)
+const hudCache = {};
+function setTextCached(el, key, value) {
+    if (hudCache[key] !== value) {
+        hudCache[key] = value;
+        el.textContent = value;
+    }
+}
+function setClassCached(el, key, value) {
+    if (hudCache[key] !== value) {
+        hudCache[key] = value;
+        el.className = value;
     }
 }
 
-// DOM Elements
-const overlayEl           = document.getElementById('overlay');
-const btnPlayEl           = document.getElementById('btn-play');
-const btnLangToggleEl     = document.getElementById('btn-lang-toggle');
-const overlayBadgeEl      = document.getElementById('overlay-badge');
-const overlayDescEl       = document.getElementById('overlay-desc');
-const overlayHintEl       = document.getElementById('overlay-hint');
-const levelSelectorTitleEl = document.getElementById('level-selector-title');
-const levelGridEl         = document.getElementById('level-grid');
+// ==================== 4. DOM ELEMENTS ====================
+const hudRootEl           = document.getElementById('hud-root');
+const titleScreenEl       = document.getElementById('title-screen');
+const pauseScreenEl       = document.getElementById('pause-screen');
 const crosshairEl         = document.getElementById('crosshair');
 
-const hudBadgeEl          = document.getElementById('hud-badge');
+const titleBadgeEl        = document.getElementById('title-course-badge');
+const titleSplashEl       = document.getElementById('title-splash');
+const titleSubEl          = document.getElementById('title-sub');
+const titleHintEl         = document.getElementById('title-hint');
+const btnTitlePlayEl      = document.getElementById('btn-title-play');
+const btnTitleGuideEl     = document.getElementById('btn-title-guide');
+const btnTitleLangEl      = document.getElementById('btn-title-lang');
+
+const pauseTitleEl        = document.getElementById('pause-title');
+const btnPauseResumeEl    = document.getElementById('btn-pause-resume');
+const btnPauseLevelBookEl = document.getElementById('btn-pause-level-book');
+const btnPauseGuideBookEl = document.getElementById('btn-pause-guide-book');
+const btnPauseLangEl      = document.getElementById('btn-pause-lang');
+
 const pillRecursiveEl     = document.getElementById('pill-recursive-label');
-const lblToolEl           = document.getElementById('lbl-tool');
-const lblCameraEl         = document.getElementById('lbl-camera');
-const lblFillSpeedEl      = document.getElementById('lbl-fill-speed');
-const lblSoundEl          = document.getElementById('lbl-sound');
 const lblAimEl            = document.getElementById('lbl-aim');
+const lblSpeedShortEl     = document.getElementById('lbl-speed-short');
 const lblLastSeedEl       = document.getElementById('lbl-last-seed');
 const lblFilledEl         = document.getElementById('lbl-filled');
-const lblTimerEl          = document.getElementById('lbl-timer');
-const lblBestEl           = document.getElementById('lbl-best');
-const controlsTitleEl     = document.getElementById('controls-title');
-const controlsListEl      = document.getElementById('controls-list');
+const hudQuickHintEl      = document.getElementById('hud-quick-hint');
+const itemActionPromptEl  = document.getElementById('item-action-prompt');
+const hotbarItemLabelEl   = document.getElementById('hotbar-item-label');
 
-const hudToolModeEl       = document.getElementById('hud-tool-mode');
-const hudCamModeEl        = document.getElementById('hud-camera-mode');
 const hudFillSpeedEl      = document.getElementById('hud-fill-speed');
-const hudSoundStateEl     = document.getElementById('hud-sound-state');
 const hudAimPixelEl       = document.getElementById('hud-aim-pixel');
 const hudLastSeedEl       = document.getElementById('hud-last-seed');
 const hudFilledCountEl    = document.getElementById('hud-filled-count');
@@ -136,11 +164,34 @@ const hotbarEl            = document.getElementById('hotbar');
 const toastEl             = document.getElementById('toast');
 const algoPillEls         = Array.from(document.querySelectorAll('.algo-pill'));
 
-function showToast(msg, durationMs = 2200) {
+function getActiveSlot() {
+    return HOTBAR_SLOTS[activeSlotIndex] || HOTBAR_SLOTS[0];
+}
+
+function getActivePaint() {
+    const slot = getActiveSlot();
+    if (slot.kind === 'PAINT') return PAINT_PALETTE[slot.paintIndex];
+    return PAINT_PALETTE[lastPaintSlotIndex] || PAINT_PALETTE[0];
+}
+
+function isBookSlot(slot) {
+    return slot.kind === 'LEVEL_BOOK' || slot.kind === 'GUIDE_BOOK';
+}
+
+function showToast(msg, durationMs = 2100) {
     toastEl.textContent = msg;
     toastEl.classList.remove('hidden');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.add('hidden'), durationMs);
+}
+
+function showHotbarItemName(text) {
+    hotbarItemLabelEl.textContent = text;
+    hotbarItemLabelEl.classList.remove('hidden', 'fading');
+    if (itemLabelTimer) clearTimeout(itemLabelTimer);
+    itemLabelTimer = setTimeout(() => {
+        hotbarItemLabelEl.classList.add('fading');
+    }, 1600);
 }
 
 function resetRunTimer() {
@@ -151,47 +202,301 @@ function resetRunTimer() {
     lastWinRecord = null;
 }
 
-// ==================== 4. AP DUNG NGON NGU (VI <-> EN) TOAN HE THONG ====================
+function clearMovementInput() {
+    input.forward = input.backward = input.left = input.right = input.jump = false;
+    input.aimHold = false;
+}
+
+function syncScreensVisibility() {
+    titleScreenEl.classList.toggle('hidden', uiMode !== 'TITLE');
+    pauseScreenEl.classList.toggle('hidden', uiMode !== 'PAUSED');
+    hudRootEl.classList.toggle('hidden', uiMode === 'TITLE' || uiMode === 'BOOK');
+    crosshairEl.classList.toggle('hidden', uiMode !== 'PLAYING');
+}
+
+function lockPointer() {
+    if (lockPromptTimer) {
+        clearTimeout(lockPromptTimer);
+        lockPromptTimer = null;
+    }
+    try {
+        const res = renderer.domElement.requestPointerLock?.();
+        if (res && typeof res.catch === 'function') {
+            res.catch(() => {
+                if (uiMode === 'PLAYING' && !isLocked) {
+                    lockCooldownPrompt = true;
+                    updateToolVisuals();
+                }
+            });
+        }
+    } catch (_err) {
+        if (uiMode === 'PLAYING' && !isLocked) {
+            lockCooldownPrompt = true;
+            updateToolVisuals();
+        }
+    }
+    // Chrome/Edge co cooldown ~1.25s sau ESC: neu chua khoa duoc sau 140ms thi hien nhac click
+    lockPromptTimer = setTimeout(() => {
+        lockPromptTimer = null;
+        if (uiMode === 'PLAYING' && !isLocked) {
+            lockCooldownPrompt = true;
+            updateToolVisuals();
+        }
+    }, 140);
+}
+
+function resumeGameplay() {
+    hasEnteredGame = true;
+    uiMode = 'PLAYING';
+    lockCooldownPrompt = false;
+    document.activeElement?.blur?.();
+    syncScreensVisibility();
+    updateToolVisuals();
+    lockPointer();
+}
+
+function pauseGameplay() {
+    clearMovementInput();
+    lockCooldownPrompt = false;
+    uiMode = 'PAUSED';
+    if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+    }
+    syncScreensVisibility();
+    updateToolVisuals();
+}
+
+function enterGameFromTitle() {
+    resumeGameplay();
+}
+
+// ==================== 5. HE THONG 2 QUYEN SACH (BOOKS.JS) ====================
+const books = new BookController({
+    getI18n: () => i18n,
+    getState: () => ({
+        levelIndex: canvasBoard.levelIndex,
+        fillMode: currentFillMode,
+        speedIndex: currentSpeedIndex,
+        showFrontier: canvasBoard.showFrontierGlow,
+        showSeed: canvasBoard.showSeedMarker,
+        muted: sound.muted,
+        highscore,
+    }),
+    onSelectLevel: (idx) => {
+        sound.playClick();
+        switchLevel(idx, true);
+        if (!hasEnteredGame) hasEnteredGame = true;
+        bookReturnToTitle = false;
+    },
+    onSelectFillMode: (modeId) => {
+        selectFillMode(modeId, false);
+    },
+    onSelectSpeed: (idx) => {
+        currentSpeedIndex = idx;
+        const speed = FILL_SPEEDS[currentSpeedIndex];
+        setTextCached(hudFillSpeedEl, 'speed', i18n.getSpeedLabel(speed.id));
+        sound.playClick();
+    },
+    onToggleFrontier: () => {
+        const on = canvasBoard.toggleFrontierGlow();
+        sound.playClick();
+        showToast(on ? i18n.t.toastFrontierOn : i18n.t.toastFrontierOff, 1500);
+    },
+    onToggleSeed: () => {
+        const on = canvasBoard.toggleSeedMarker();
+        sound.playClick();
+        showToast(on ? i18n.t.toastSeedOn : i18n.t.toastSeedOff, 1400);
+    },
+    onToggleSound: () => {
+        sound.toggleMute();
+        sound.playClick();
+    },
+    onToggleLang: () => {
+        toggleLanguage(false);
+    },
+    onResetCanvas: () => {
+        canvasBoard.resetMainGrid();
+        resetRunTimer();
+        sound.playClick();
+        updateStatsHUD(true);
+        showToast(canvasBoard.level.isSandbox ? i18n.t.toastResetSandbox : i18n.t.toastResetLevel, 1500);
+    },
+    onPageFlip: () => sound.playPageFlip(),
+    onClose: (_bookKind, shouldResume) => {
+        sound.playPageFlip();
+        if (bookReturnToTitle && !hasEnteredGame) {
+            uiMode = 'TITLE';
+            syncScreensVisibility();
+            return;
+        }
+        // Neu dang cam o Sach thi tu chuyen ve Sung Son gan nhat de ban luon
+        if (isBookSlot(getActiveSlot())) {
+            selectSlot(lastPaintSlotIndex, false);
+        }
+        if (shouldResume) {
+            resumeGameplay();
+        } else {
+            pauseGameplay();
+        }
+    },
+});
+
+function openBook(bookKind, fromTitle = false) {
+    bookReturnToTitle = fromTitle;
+    uiMode = 'BOOK';
+    lockCooldownPrompt = false;
+    clearMovementInput();
+    if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+    }
+    syncScreensVisibility();
+    updateToolVisuals();
+    sound.playBookOpen();
+    books.open(bookKind, 0);
+}
+
+// ==================== 6. NGON NGU, HOTBAR 9 O & HUD ====================
+function getSlotDisplayName(slot) {
+    const t = i18n.t;
+    if (slot.kind === 'PAINT') {
+        const paint = PAINT_PALETTE[slot.paintIndex];
+        return paint.isEraser ? t.toolEraser : t.toolGun(i18n.getColorName(paint.id));
+    }
+    if (slot.kind === 'PEN') return t.toolPen;
+    if (slot.kind === 'LEVEL_BOOK') return t.slotLevelBookFull;
+    return t.slotGuideBookFull;
+}
+
+function getSlotShortTag(slot) {
+    const t = i18n.t;
+    if (slot.kind === 'PAINT') {
+        const paint = PAINT_PALETTE[slot.paintIndex];
+        if (paint.isEraser) return t.eraserShort;
+        return t.colorsShort?.[paint.id] || i18n.getColorName(paint.id);
+    }
+    if (slot.kind === 'PEN') return t.slotPenShort;
+    if (slot.kind === 'LEVEL_BOOK') return t.slotLevelBookShort;
+    return t.slotGuideBookShort;
+}
+
+function renderHotbar() {
+    hotbarEl.innerHTML = '';
+    HOTBAR_SLOTS.forEach((slot, idx) => {
+        const paint = slot.kind === 'PAINT' ? PAINT_PALETTE[slot.paintIndex] : null;
+        const iconUrl = getHotbarIconDataUrl(slot, paint);
+        const div = document.createElement('div');
+        div.className = 'hotbar-slot'
+            + (idx === 6 || idx === 7 ? ' slot-sep' : '')
+            + (isBookSlot(slot) ? ' book-slot' : '')
+            + (idx === activeSlotIndex ? ' active' : '');
+        div.title = getSlotDisplayName(slot);
+        div.innerHTML = `
+            <span class="slot-key">${slot.key}</span>
+            <img class="slot-icon" src="${iconUrl}" alt="" />
+            <span class="slot-tag">${getSlotShortTag(slot)}</span>
+        `;
+        div.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectSlot(idx, true);
+            if (isBookSlot(slot)) {
+                openBook(slot.kind, uiMode === 'TITLE');
+            } else if (uiMode === 'PLAYING' && !isLocked) {
+                lockPointer();
+            }
+        });
+        div.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+        });
+        hotbarEl.appendChild(div);
+    });
+}
+
+function selectSlot(idx, playSfx = true) {
+    const len = HOTBAR_SLOTS.length;
+    activeSlotIndex = ((idx % len) + len) % len;
+    const slot = getActiveSlot();
+    const paint = slot.kind === 'PAINT' ? PAINT_PALETTE[slot.paintIndex] : null;
+
+    if (slot.kind === 'PAINT') {
+        lastPaintSlotIndex = activeSlotIndex;
+    }
+
+    player.setHeldSlot(slot, paint);
+    camCtrl.setHeldSlot(slot, paint);
+
+    const penActive = slot.kind === 'PEN' && canvasBoard.level.isSandbox;
+    canvasBoard.setPenOverlayActive(penActive);
+
+    renderHotbar();
+    updateToolVisuals();
+    showHotbarItemName(getSlotDisplayName(slot));
+
+    if (playSfx) sound.playHotbarTick();
+}
+
+function updateToolVisuals() {
+    const t = i18n.t;
+    const slot = getActiveSlot();
+    const inPen = slot.kind === 'PEN' && canvasBoard.level.isSandbox;
+
+    crosshairEl.classList.toggle('pen-mode', inPen);
+    if (!inPen) crosshairEl.classList.remove('snapped');
+
+    if (uiMode === 'PLAYING' && !isLocked && lockCooldownPrompt) {
+        itemActionPromptEl.textContent = t.clickToLockHint;
+        itemActionPromptEl.classList.remove('hidden');
+        itemActionPromptEl.classList.add('clickable-lock-prompt');
+    } else if (isBookSlot(slot) && uiMode === 'PLAYING') {
+        const name = slot.kind === 'LEVEL_BOOK' ? t.slotLevelBookFull : t.slotGuideBookFull;
+        itemActionPromptEl.textContent = t.bookPromptUse(name);
+        itemActionPromptEl.classList.remove('hidden');
+        itemActionPromptEl.classList.remove('clickable-lock-prompt');
+    } else if (slot.kind === 'PEN' && !canvasBoard.level.isSandbox && uiMode === 'PLAYING') {
+        itemActionPromptEl.textContent = t.penOnlySandboxHint;
+        itemActionPromptEl.classList.remove('hidden');
+        itemActionPromptEl.classList.remove('clickable-lock-prompt');
+    } else {
+        itemActionPromptEl.classList.add('hidden');
+        itemActionPromptEl.classList.remove('clickable-lock-prompt');
+    }
+}
+
 function applyLanguage() {
     const t = i18n.t;
     document.documentElement.lang = i18n.lang;
 
-    btnLangToggleEl.textContent = t.langToggleBtn;
-    overlayBadgeEl.textContent = t.courseBadge;
-    hudBadgeEl.textContent = t.hudBadge;
-    overlayDescEl.innerHTML = t.overlayDesc;
-    levelSelectorTitleEl.textContent = t.levelSelectorTitle;
-    btnPlayEl.textContent = t.playButton;
-    overlayHintEl.innerHTML = t.overlayHint;
+    titleBadgeEl.textContent = t.courseBadge;
+    titleSplashEl.textContent = t.titleSplash;
+    titleSubEl.textContent = t.titleSub;
+    titleHintEl.textContent = t.titleHint;
+    btnTitlePlayEl.textContent = t.titlePlayBtn;
+    btnTitleGuideEl.textContent = t.titleGuideBtn;
+    btnTitleLangEl.textContent = t.langToggleBtn;
+
+    pauseTitleEl.textContent = t.pauseTitle;
+    btnPauseResumeEl.textContent = t.pauseResumeBtn;
+    btnPauseLevelBookEl.textContent = t.pauseLevelBookBtn;
+    btnPauseGuideBookEl.textContent = t.pauseGuideBookBtn;
+    btnPauseLangEl.textContent = t.pauseLangBtn;
 
     pillRecursiveEl.textContent = t.pillRecursive;
-    lblToolEl.textContent = t.lblTool;
-    lblCameraEl.textContent = t.lblCamera;
-    lblFillSpeedEl.innerHTML = t.lblFillSpeed;
-    lblSoundEl.innerHTML = t.lblSound;
     lblAimEl.textContent = t.lblAim;
+    lblSpeedShortEl.textContent = t.lblSpeedShort;
     lblLastSeedEl.textContent = t.lblLastSeed;
     lblFilledEl.textContent = t.lblFilled;
-    lblTimerEl.textContent = t.timerLabel;
-    lblBestEl.textContent = t.bestLabel;
+    hudQuickHintEl.textContent = t.quickBookHint;
     sandboxBarEl.innerHTML = t.sandboxBarHtml;
 
-    controlsTitleEl.textContent = t.controlsTitle;
-    controlsListEl.innerHTML = t.controlsItems.map((html) => `<li>${html}</li>`).join('');
+    setTextCached(hudFillSpeedEl, 'speed', i18n.getSpeedLabel(FILL_SPEEDS[currentSpeedIndex].id));
 
-    hudFillSpeedEl.textContent = i18n.getSpeedLabel(FILL_SPEEDS[currentSpeedIndex].id);
-    hudSoundStateEl.textContent = sound.muted ? t.soundOff : t.soundOn;
-    hudSoundStateEl.className = sound.muted ? 'accent-muted' : 'accent-green';
-
-    // Cap nhat toan bo bang 3D trong phong tranh!
     world.setSignLanguage(t);
     highscore.renderBoardTexture(canvasBoard.level, i18n);
     canvasBoard.refreshLanguage();
 
-    renderLevelGrid();
     renderHotbar();
-    updateToolHUD();
-    updateStatsHUD();
+    updateToolVisuals();
+    updateStatsHUD(true);
+    if (books.isOpen()) books.render();
 }
 
 function toggleLanguage(showNotification = true) {
@@ -199,54 +504,21 @@ function toggleLanguage(showNotification = true) {
     sound.playClick();
     applyLanguage();
     if (showNotification) {
-        showToast(i18n.t.toastLangChanged, 1600);
+        showToast(i18n.t.toastLangChanged, 1500);
     }
 }
 
-// ==================== 5. MENU CHON MAN, HOTBAR 6 MAU & HUD ====================
-function renderLevelGrid() {
-    levelGridEl.innerHTML = '';
-    const t = i18n.t;
-    LEVELS.forEach((lvl, idx) => {
-        const lvlText = i18n.getLevelText(lvl.id);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'level-btn'
-            + (lvl.isSandbox ? ' sandbox-btn' : '')
-            + (idx === canvasBoard.levelIndex ? ' selected' : '');
-
-        const bestMs = !lvl.isSandbox ? highscore.getBestTime(lvl.id) : null;
-        const isDone = completedLevelIds.has(lvl.id);
-        let badgeHtml = '';
-        if (bestMs !== null) {
-            badgeHtml = `<span class="level-done-tag">🏆 ${formatTimeMs(bestMs)}</span>`;
-        } else if (isDone) {
-            badgeHtml = `<span class="level-done-tag">${t.levelDoneBadge}</span>`;
-        }
-
-        btn.innerHTML = `
-            <div class="level-btn-top">
-                <span>${lvlText.name}</span>
-                ${badgeHtml}
-            </div>
-            <div class="level-btn-sub">${lvlText.subtitle}</div>
-        `;
-        btn.addEventListener('click', () => {
-            sound.playClick();
-            switchLevel(idx, false);
-        });
-        levelGridEl.appendChild(btn);
-    });
-}
-
 function switchLevel(index, notify = true) {
-    sandboxPenMode = false;
     resetRunTimer();
     canvasBoard.loadLevelByIndex(index);
     highscore.renderBoardTexture(canvasBoard.level, i18n);
-    renderLevelGrid();
-    updateToolHUD();
-    updateStatsHUD();
+
+    // Neu chuyen sang Sandbox va dang cam But thi bat luon overlay
+    const slot = getActiveSlot();
+    canvasBoard.setPenOverlayActive(slot.kind === 'PEN' && canvasBoard.level.isSandbox);
+
+    updateToolVisuals();
+    updateStatsHUD(true);
 
     if (notify) {
         const lvlText = i18n.getLevelText(canvasBoard.level.id);
@@ -254,149 +526,118 @@ function switchLevel(index, notify = true) {
     }
 }
 
-function renderHotbar() {
-    hotbarEl.innerHTML = '';
-    const t = i18n.t;
-    PAINT_PALETTE.forEach((paint, idx) => {
-        const slot = document.createElement('div');
-        slot.className = 'hotbar-slot'
-            + (paint.isEraser ? ' eraser-slot' : '')
-            + (idx === currentColorIndex ? ' active' : '');
-        const label = paint.isEraser ? t.eraserShort : i18n.getColorName(paint.id);
-        slot.innerHTML = `
-            <span class="slot-key">${paint.key}</span>
-            <span class="slot-swatch" style="background:${paint.hex}"></span>
-            <span class="slot-name">${label}</span>
-        `;
-        hotbarEl.appendChild(slot);
-    });
-}
-
-function selectColor(idx, playSfx = true) {
-    const len = PAINT_PALETTE.length;
-    currentColorIndex = ((idx % len) + len) % len;
-    const hex = PAINT_PALETTE[currentColorIndex].hex;
-    player.setColorIndex(currentColorIndex);
-    camCtrl.setPaintColor(hex);
-    renderHotbar();
-    if (playSfx) sound.playClick();
-}
-
-function selectFillMode(modeId) {
+function selectFillMode(modeId, notify = true) {
     if (!FILL_MODES[modeId]) return;
     currentFillMode = modeId;
     for (const el of algoPillEls) {
         el.classList.toggle('active', el.dataset.mode === modeId);
     }
-    const info = i18n.getAlgoInfo(modeId);
     sound.playClick();
-    showToast(i18n.t.toastAlgo(info.label, info.desc), 2000);
+    if (notify) {
+        const info = i18n.getAlgoInfo(modeId);
+        showToast(i18n.t.toastAlgo(info.label, info.desc), 1900);
+    }
 }
 
 function cycleFillSpeed() {
     currentSpeedIndex = (currentSpeedIndex + 1) % FILL_SPEEDS.length;
     const speed = FILL_SPEEDS[currentSpeedIndex];
-    const speedLabel = i18n.getSpeedLabel(speed.id);
-    hudFillSpeedEl.textContent = speedLabel;
+    const label = i18n.getSpeedLabel(speed.id);
+    setTextCached(hudFillSpeedEl, 'speed', label);
     sound.playClick();
-    showToast(i18n.t.toastSpeed(speedLabel, speed.pixelsPerFrame), 1700);
+    showToast(i18n.t.toastSpeed(label, speed.pixelsPerFrame), 1600);
 }
 
-function updateToolHUD() {
-    const t = i18n.t;
-    const inPen = canvasBoard.level.isSandbox && sandboxPenMode;
-    if (inPen) {
-        hudToolModeEl.textContent = canvasBoard.pendingLineStart
-            ? t.toolPenWithA(canvasBoard.pendingLineStart.x, canvasBoard.pendingLineStart.y)
-            : t.toolPen;
-        hudToolModeEl.className = 'accent-orange';
-    } else {
-        const paint = PAINT_PALETTE[currentColorIndex];
-        hudToolModeEl.textContent = paint.isEraser
-            ? t.toolEraser
-            : t.toolGun(i18n.getColorName(paint.id));
-        hudToolModeEl.className = 'accent-green';
-    }
-    crosshairEl.classList.toggle('pen-mode', inPen);
-    if (!inPen) crosshairEl.classList.remove('snapped');
-}
-
-function updateStatsHUD() {
+function updateStatsHUD(force = false) {
     const t = i18n.t;
     const st = canvasBoard.lastStats;
-    hudLastSeedEl.textContent = st.seedX !== null ? `(${st.seedX}, ${st.seedY})` : '—';
-    hudFilledCountEl.textContent = `${st.filledCount} px`;
+    if (force) {
+        for (const k of Object.keys(hudCache)) delete hudCache[k];
+    }
 
-    if (st.mode === 'QUEUE') hudContainerLabelEl.textContent = t.lblMaxQueue;
-    else if (st.mode === 'STACK') hudContainerLabelEl.textContent = t.lblMaxStack;
-    else hudContainerLabelEl.textContent = t.lblMaxDepth;
+    setTextCached(hudLastSeedEl, 'seed', st.seedX !== null ? `(${st.seedX},${st.seedY})` : '—');
+    setTextCached(hudFilledCountEl, 'filled', `${st.filledCount} px`);
 
-    hudMaxContainerEl.textContent = st.stackOverflowed
-        ? `${st.maxContainer} ${t.overflowTag}`
-        : `${st.maxContainer}`;
-    hudMaxContainerEl.className = st.stackOverflowed ? 'accent-red' : '';
+    const containerLbl = st.mode === 'QUEUE'
+        ? t.lblMaxQueue
+        : (st.mode === 'STACK' ? t.lblMaxStack : t.lblMaxDepth);
+    setTextCached(hudContainerLabelEl, 'cLbl', containerLbl);
+
+    const containerVal = st.stackOverflowed ? `${st.maxContainer} ${t.overflowTag}` : `${st.maxContainer}`;
+    setTextCached(hudMaxContainerEl, 'cVal', containerVal);
+    setClassCached(hudMaxContainerEl, 'cCls', st.stackOverflowed ? 'c-red' : '');
 
     const lvlText = i18n.getLevelText(canvasBoard.level.id);
-    hudLevelNameEl.textContent = lvlText.name;
-    const isSandbox = canvasBoard.level.isSandbox;
+    setTextCached(hudLevelNameEl, 'lvlName', lvlText.name);
 
+    const isSandbox = canvasBoard.level.isSandbox;
     timerStripEl.classList.toggle('hidden', isSandbox);
     progressTrackEl.classList.toggle('hidden', isSandbox);
     sandboxBarEl.classList.toggle('hidden', !isSandbox);
 
     if (isSandbox) {
-        hudMatchPercentEl.textContent = t.sandboxEdgesCount(canvasBoard.sandboxLineCount);
         winBannerEl.classList.add('hidden');
         return;
     }
 
-    hudMatchPercentEl.textContent = `${canvasBoard.matchPercent}%`;
-    progressFillEl.style.width = `${canvasBoard.matchPercent}%`;
+    const pctText = `${canvasBoard.matchPercent}%`;
+    if (hudCache.pct !== pctText) {
+        hudCache.pct = pctText;
+        hudMatchPercentEl.textContent = pctText;
+        progressFillEl.style.width = pctText;
+    }
 
-    hudTimerEl.textContent = formatTimeMs(elapsedMs);
+    setTextCached(hudTimerEl, 'timer', formatTimeMs(elapsedMs));
     hudTimerEl.classList.toggle('running', timerState === 'RUNNING');
 
     const bestMs = highscore.getBestTime(canvasBoard.level.id);
-    hudBestTimeEl.textContent = bestMs !== null ? formatTimeMs(bestMs) : '--:--.-';
+    setTextCached(hudBestTimeEl, 'best', bestMs !== null ? formatTimeMs(bestMs) : '--:--.-');
 
     if (canvasBoard.isCompleted && !celebratedWin) {
         celebratedWin = true;
         timerState = 'FINISHED';
-        completedLevelIds.add(canvasBoard.level.id);
 
         const modeShort = FILL_MODES[currentFillMode]?.shortLabel || currentFillMode;
         lastWinRecord = highscore.recordScore(canvasBoard.level.id, elapsedMs, shotsCount, modeShort);
         highscore.renderBoardTexture(canvasBoard.level, i18n);
-        renderLevelGrid();
         sound.playWin();
+        projectiles.spawnWinConfetti(winConfettiPos, 40);
+        camCtrl.addTrauma(0.22);
 
         const timeStr = formatTimeMs(elapsedMs);
-        if (lastWinRecord.isNewBest) {
-            showToast(t.toastNewRecord(timeStr, shotsCount), 4200);
-        } else {
-            showToast(t.toastWin(timeStr, shotsCount), 3800);
-        }
+        showToast(
+            lastWinRecord.isNewBest
+                ? t.toastNewRecord(timeStr, shotsCount)
+                : t.toastWin(timeStr, shotsCount),
+            3800
+        );
     }
 
     if (canvasBoard.isCompleted) {
         const timeStr = formatTimeMs(elapsedMs);
         const recordTag = lastWinRecord?.isNewBest ? t.winNewRecordTag : t.winNormalTag;
-        winBannerEl.innerHTML = `${recordTag}<strong>${timeStr}</strong>${t.winBannerSuffix}`;
+        const bannerHtml = `${recordTag}<strong>${timeStr}</strong>${t.winBannerSuffix}`;
+        if (hudCache.winBanner !== bannerHtml) {
+            hudCache.winBanner = bannerHtml;
+            winBannerEl.innerHTML = bannerHtml;
+        }
         winBannerEl.classList.remove('hidden');
     } else {
         winBannerEl.classList.add('hidden');
     }
 }
 
+// Khoi tao trang thai ban dau
+selectSlot(0, false);
 applyLanguage();
-// Ve lai texture 3D ngay khi Google Font (Be Vietnam Pro) tai xong de chu net cang
+syncScreensVisibility();
 document.fonts?.ready?.then(() => {
     world.setSignLanguage(i18n.t);
     highscore.renderBoardTexture(canvasBoard.level, i18n);
     canvasBoard.refreshLanguage();
 });
 
-// ==================== 6. BAN SUNG SON 3D HOAC VE BIEN SANDBOX ====================
+// ==================== 7. PRIMARY ACTION (SHOOT / DRAW PEN / OPEN BOOK) ====================
 function getActiveMuzzleWorldPosition(out) {
     if (camCtrl.isInFirstPerson()) {
         camera.updateMatrixWorld(true);
@@ -408,31 +649,47 @@ function getActiveMuzzleWorldPosition(out) {
 
 function handlePrimaryAction() {
     const t = i18n.t;
+    const slot = getActiveSlot();
 
-    if (canvasBoard.level.isSandbox && sandboxPenMode) {
+    // 1. Cam 1 trong 2 quyen sach -> Tuong tac de mo Written Book!
+    if (isBookSlot(slot)) {
+        openBook(slot.kind, false);
+        return;
+    }
+
+    // 2. Cam But ve bien Bresenham (Slot 7)
+    if (slot.kind === 'PEN') {
+        if (!canvasBoard.level.isSandbox) {
+            sound.playBlocked();
+            showToast(t.toastPenOnlySandbox, 2400);
+            return;
+        }
         if (!lastAimHit) {
             sound.playBlocked();
-            showToast(t.toastAimForPen, 1700);
+            showToast(t.toastAimForPen, 1600);
             return;
         }
         const res = canvasBoard.clickSandboxBoundaryPoint(lastAimHit.gx, lastAimHit.gy);
+        player.triggerRecoil();
+        camCtrl.triggerRecoil();
         sound.playDrawLine();
         const snapNote = res.snapped ? t.toastSnapNote : '';
         if (res.stage === 'FIRST_POINT') {
-            showToast(t.toastFirstPoint(res.a.x, res.a.y, snapNote), 2200);
+            showToast(t.toastFirstPoint(res.a.x, res.a.y, snapNote), 2000);
         } else {
-            showToast(t.toastLineDrawn(res.a.x, res.a.y, res.b.x, res.b.y, snapNote), 2000);
+            showToast(t.toastLineDrawn(res.a.x, res.a.y, res.b.x, res.b.y, snapNote), 1900);
         }
-        updateToolHUD();
         updateStatsHUD();
         return;
     }
 
+    // 3. Cam Sung Son (Slots 1-6)
     player.triggerRecoil();
     camCtrl.triggerRecoil();
+    camCtrl.addTrauma(0.11);
     sound.playShoot();
 
-    const paint = PAINT_PALETTE[currentColorIndex];
+    const paint = getActivePaint();
     const modeAtShot = currentFillMode;
     getActiveMuzzleWorldPosition(muzzleWorldPos);
 
@@ -457,17 +714,17 @@ function handlePrimaryAction() {
                 const res = canvasBoard.startFill(gx, gy, paint, modeAtShot);
                 if (res.status === 'BOUNDARY') {
                     sound.playBlocked();
-                    showToast(curT.toastHitBoundary, 1500);
+                    showToast(curT.toastHitBoundary, 1400);
                 } else if (res.status === 'SAME_COLOR') {
                     sound.playBlocked();
-                    const msg = paint.isEraser
-                        ? curT.toastAlreadyWhite
-                        : curT.toastAlreadyColor(i18n.getColorName(paint.id));
-                    showToast(msg, 1300);
+                    showToast(
+                        paint.isEraser ? curT.toastAlreadyWhite : curT.toastAlreadyColor(i18n.getColorName(paint.id)),
+                        1200
+                    );
                 } else if (res.status === 'STARTED') {
                     sound.playSplash();
                     if (res.stackOverflowed) {
-                        showToast(curT.toastStackOverflow(res.maxDepth), 3800);
+                        showToast(curT.toastStackOverflow(res.maxDepth), 3600);
                     }
                 }
                 updateStatsHUD();
@@ -490,26 +747,73 @@ function handlePrimaryAction() {
     });
 }
 
-// ==================== 7. POINTER LOCK & SU KIEN ====================
-function lockPointer() {
-    renderer.domElement.requestPointerLock?.();
-}
-
-btnPlayEl.addEventListener('click', () => {
+// ==================== 8. BUTTONS, POINTER LOCK & INPUT ====================
+btnTitlePlayEl.addEventListener('click', () => {
     sound.playClick();
-    lockPointer();
+    enterGameFromTitle();
+});
+btnTitleGuideEl.addEventListener('click', () => {
+    openBook('GUIDE_BOOK', true);
+});
+btnTitleLangEl.addEventListener('click', () => {
+    toggleLanguage(false);
 });
 
-btnLangToggleEl.addEventListener('click', () => {
+btnPauseResumeEl.addEventListener('click', () => {
+    sound.playClick();
+    resumeGameplay();
+});
+btnPauseLevelBookEl.addEventListener('click', () => {
+    openBook('LEVEL_BOOK', false);
+});
+btnPauseGuideBookEl.addEventListener('click', () => {
+    openBook('GUIDE_BOOK', false);
+});
+btnPauseLangEl.addEventListener('click', () => {
     toggleLanguage(false);
 });
 
 document.addEventListener('pointerlockchange', () => {
     isLocked = document.pointerLockElement === renderer.domElement;
-    overlayEl.classList.toggle('hidden', isLocked);
-    if (!isLocked) {
-        input.forward = input.backward = input.left = input.right = input.jump = false;
-        input.aimHold = false;
+    if (isLocked) {
+        uiMode = 'PLAYING';
+        hasEnteredGame = true;
+        lockCooldownPrompt = false;
+        if (lockPromptTimer) {
+            clearTimeout(lockPromptTimer);
+            lockPromptTimer = null;
+        }
+        if (books.isOpen()) books.close(false);
+    } else {
+        lastPointerUnlockAt = performance.now();
+        clearMovementInput();
+        // Chi chuyen sang PAUSED neu khong phai dang chu dong mo Sach hoac dang o Title
+        if (uiMode === 'PLAYING') {
+            uiMode = 'PAUSED';
+        }
+    }
+    syncScreensVisibility();
+    updateToolVisuals();
+});
+
+document.addEventListener('pointerlockerror', () => {
+    if (uiMode === 'PLAYING' && !isLocked) {
+        lockCooldownPrompt = true;
+        updateToolVisuals();
+    }
+});
+
+// Click lai vao canvas hoac dong nhac khi dang PLAYING nhung chua lock chuot (do cooldown ESC)
+// Dung 'click' (khong preventDefault o mousedown) de trinh duyet cong nhan 100% user activation!
+renderer.domElement.addEventListener('click', () => {
+    if (uiMode === 'PLAYING' && !isLocked) {
+        lockPointer();
+    }
+});
+itemActionPromptEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (uiMode === 'PLAYING' && !isLocked) {
+        lockPointer();
     }
 });
 
@@ -529,8 +833,14 @@ window.addEventListener('mousemove', (e) => {
 
 window.addEventListener('mousedown', (e) => {
     if (!isLocked) return;
+    const slot = getActiveSlot();
     if (e.button === 2) {
-        input.aimHold = true;
+        // Chuot phai khi cam Sach cung mo Sach (chuan thao tac "Use Item" Minecraft!)
+        if (isBookSlot(slot)) {
+            openBook(slot.kind, false);
+        } else {
+            input.aimHold = true;
+        }
     } else if (e.button === 0) {
         handlePrimaryAction();
     }
@@ -542,96 +852,133 @@ window.addEventListener('mouseup', (e) => {
 
 window.addEventListener('wheel', (e) => {
     if (!isLocked) return;
-    selectColor(currentColorIndex + (e.deltaY > 0 ? 1 : -1));
-    updateToolHUD();
+    selectSlot(activeSlotIndex + (e.deltaY > 0 ? 1 : -1), true);
 }, { passive: true });
 
 window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     const t = i18n.t;
+
+    // Phim ESC: dong sach hoac bat/tat Pause Menu (nhan ESC 2 lan tat/bat luon!)
+    if (e.code === 'Escape') {
+        if (books.isOpen()) {
+            e.preventDefault();
+            books.close(hasEnteredGame);
+            return;
+        }
+        if (uiMode === 'PAUSED') {
+            // Chong double-trigger neu trinh duyet vua nha pointer lock va ban keydown Escape cung luc
+            if (performance.now() - lastPointerUnlockAt < 160) return;
+            e.preventDefault();
+            sound.playClick();
+            resumeGameplay();
+            return;
+        }
+        if (uiMode === 'PLAYING' && !isLocked) {
+            e.preventDefault();
+            pauseGameplay();
+            return;
+        }
+        return;
+    }
+
+    // Lat trang sach bang phim mui ten
+    if (books.isOpen()) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') books.prevPage();
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') books.nextPage();
+        return;
+    }
+
+    const inGame = uiMode === 'PLAYING';
     switch (e.code) {
-        case 'KeyW': input.forward  = true; break;
-        case 'KeyS': input.backward = true; break;
-        case 'KeyA': input.left     = true; break;
-        case 'KeyD': input.right    = true; break;
+        case 'KeyW': if (inGame) input.forward  = true; break;
+        case 'KeyS': if (inGame) input.backward = true; break;
+        case 'KeyA': if (inGame) input.left     = true; break;
+        case 'KeyD': if (inGame) input.right    = true; break;
         case 'Space':
-            input.jump = true;
-            if (isLocked) e.preventDefault();
+            if (inGame) {
+                input.jump = true;
+                e.preventDefault();
+            }
             break;
         case 'KeyV':
-            if (isLocked) input.aimToggle = !input.aimToggle;
+            if (inGame) input.aimToggle = !input.aimToggle;
             break;
         case 'KeyL':
-            toggleLanguage(isLocked);
+            toggleLanguage(inGame);
             break;
         case 'KeyQ':
-            if (isLocked) selectFillMode('QUEUE');
+            if (inGame) selectFillMode('QUEUE', true);
             break;
         case 'KeyE':
-            if (isLocked) selectFillMode('STACK');
+            if (inGame) selectFillMode('STACK', true);
             break;
         case 'KeyR':
-            if (isLocked) selectFillMode('RECURSIVE');
+            if (inGame) selectFillMode('RECURSIVE', true);
             break;
         case 'KeyF':
-            if (isLocked) cycleFillSpeed();
+            if (inGame) cycleFillSpeed();
             break;
         case 'KeyB':
-            if (!isLocked) break;
+            if (!inGame) break;
             if (!canvasBoard.level.isSandbox) {
                 sound.playBlocked();
-                showToast(t.toastPenOnlySandbox, 2500);
+                showToast(t.toastPenOnlySandbox, 2400);
             } else {
-                sandboxPenMode = !sandboxPenMode;
-                canvasBoard.setPenOverlayActive(sandboxPenMode);
-                sound.playClick();
-                updateToolHUD();
-                showToast(sandboxPenMode ? t.toastPenOn : t.toastPenOff, 2300);
+                selectSlot(activeSlotIndex === 6 ? lastPaintSlotIndex : 6, true);
             }
             break;
         case 'KeyN':
         case 'BracketRight':
-            if (isLocked) {
+            if (inGame) {
                 sound.playClick();
                 switchLevel(canvasBoard.levelIndex + 1, true);
             }
             break;
         case 'BracketLeft':
-            if (isLocked) {
+            if (inGame) {
                 sound.playClick();
                 switchLevel(canvasBoard.levelIndex - 1, true);
             }
             break;
         case 'KeyM': {
             const muted = sound.toggleMute();
-            hudSoundStateEl.textContent = muted ? t.soundOff : t.soundOn;
-            hudSoundStateEl.className = muted ? 'accent-muted' : 'accent-green';
-            if (isLocked) showToast(muted ? t.toastMuted : t.toastUnmuted, 1300);
+            if (inGame) showToast(muted ? t.toastMuted : t.toastUnmuted, 1300);
             break;
         }
         case 'KeyC':
-            if (isLocked) {
+            if (inGame) {
                 canvasBoard.resetMainGrid();
                 resetRunTimer();
                 sound.playClick();
-                updateToolHUD();
-                updateStatsHUD();
+                updateStatsHUD(true);
                 showToast(canvasBoard.level.isSandbox ? t.toastResetSandbox : t.toastResetLevel, 1500);
             }
             break;
         case 'KeyO':
-            if (isLocked) {
+            if (inGame) {
                 const visible = canvasBoard.toggleSeedMarker();
                 sound.playClick();
                 showToast(visible ? t.toastSeedOn : t.toastSeedOff, 1300);
             }
             break;
-        case 'Digit1': selectColor(0); updateToolHUD(); break;
-        case 'Digit2': selectColor(1); updateToolHUD(); break;
-        case 'Digit3': selectColor(2); updateToolHUD(); break;
-        case 'Digit4': selectColor(3); updateToolHUD(); break;
-        case 'Digit5': selectColor(4); updateToolHUD(); break;
-        case 'Digit6': selectColor(5); updateToolHUD(); break;
+        case 'Digit1': if (inGame) selectSlot(0); break;
+        case 'Digit2': if (inGame) selectSlot(1); break;
+        case 'Digit3': if (inGame) selectSlot(2); break;
+        case 'Digit4': if (inGame) selectSlot(3); break;
+        case 'Digit5': if (inGame) selectSlot(4); break;
+        case 'Digit6': if (inGame) selectSlot(5); break;
+        case 'Digit7': if (inGame) selectSlot(6); break;
+        case 'Digit8':
+            if (!inGame) break;
+            if (activeSlotIndex === 7) openBook('LEVEL_BOOK', false);
+            else selectSlot(7);
+            break;
+        case 'Digit9':
+            if (!inGame) break;
+            if (activeSlotIndex === 8) openBook('GUIDE_BOOK', false);
+            else selectSlot(8);
+            break;
     }
 });
 
@@ -651,12 +998,18 @@ window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ==================== 8. RAYCAST DOC SEED(X, Y) + NAM CHAM SANDBOX ====================
+// ==================== 9. RAYCAST UV -> SEED(X, Y) ====================
 function updateCanvasAimCheck() {
+    if (uiMode !== 'PLAYING') {
+        lastAimHit = null;
+        return;
+    }
+
     const t = i18n.t;
     raycaster.setFromCamera(screenCenter, camera);
     const hits = raycaster.intersectObject(world.mainCanvasMesh, false);
-    const inPen = canvasBoard.level.isSandbox && sandboxPenMode;
+    const slot = getActiveSlot();
+    const inPen = slot.kind === 'PEN' && canvasBoard.level.isSandbox;
 
     if (hits.length > 0 && hits[0].uv) {
         const uv = hits[0].uv;
@@ -668,45 +1021,53 @@ function updateCanvasAimCheck() {
         if (inPen) {
             const snapInfo = canvasBoard.updateSandboxHover(gx, gy);
             if (snapInfo && snapInfo.snapped) {
-                hudAimPixelEl.textContent = t.aimSnap(snapInfo.x, snapInfo.y);
-                hudAimPixelEl.className = 'accent-green';
+                setTextCached(hudAimPixelEl, 'aim', t.aimSnap(snapInfo.x, snapInfo.y));
+                setClassCached(hudAimPixelEl, 'aimCls', 'c-green');
                 crosshairEl.classList.add('snapped');
             } else {
-                hudAimPixelEl.textContent = t.aimPlace(gx, gy);
-                hudAimPixelEl.className = 'accent-orange';
+                setTextCached(hudAimPixelEl, 'aim', t.aimPlace(gx, gy));
+                setClassCached(hudAimPixelEl, 'aimCls', 'c-orange');
                 crosshairEl.classList.remove('snapped');
             }
         } else {
-            hudAimPixelEl.textContent = t.aimSeed(gx, gy);
-            hudAimPixelEl.className = 'accent-green';
+            setTextCached(hudAimPixelEl, 'aim', t.aimSeed(gx, gy));
+            setClassCached(hudAimPixelEl, 'aimCls', 'c-green');
             crosshairEl.classList.remove('snapped');
         }
     } else {
         lastAimHit = null;
         if (inPen) canvasBoard.updateSandboxHover(null, null);
-        hudAimPixelEl.textContent = t.aimNone;
-        hudAimPixelEl.className = '';
+        setTextCached(hudAimPixelEl, 'aim', t.aimNone);
+        setClassCached(hudAimPixelEl, 'aimCls', '');
         crosshairEl.classList.remove('on-canvas', 'snapped');
     }
 }
 
-// ==================== 9. GAME LOOP CHINH ====================
+// ==================== 10. GAME LOOP ====================
 const clock = new THREE.Clock();
+let totalElapsed = 0;
 
 function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
+    totalElapsed += dt;
 
     const isAiming = input.aimHold || input.aimToggle;
     const isMoving = input.forward || input.backward || input.left || input.right;
 
-    if (isLocked) {
-        player.update(dt, input, isAiming);
-        if (timerState === 'RUNNING' && !canvasBoard.level.isSandbox) {
-            elapsedMs += dt * 1000;
+    if (uiMode === 'TITLE') {
+        camCtrl.updateTitlePanorama(dt, totalElapsed, player);
+    } else {
+        const canControl = uiMode === 'PLAYING';
+        if (canControl) {
+            player.update(dt, input, isAiming, world.colliders);
+            if (isLocked && timerState === 'RUNNING' && !canvasBoard.level.isSandbox) {
+                elapsedMs += dt * 1000;
+            }
         }
+        camCtrl.update(dt, player, isAiming, canControl && isMoving);
     }
-    camCtrl.update(dt, player, isAiming, isLocked && isMoving);
+
     world.update(dt);
     projectiles.update(dt);
 
@@ -715,9 +1076,6 @@ function animate() {
     updateStatsHUD();
 
     const inFps = camCtrl.isInFirstPerson();
-    const t = i18n.t;
-    hudCamModeEl.textContent = inFps ? t.camFps : t.camTps;
-    hudCamModeEl.className = inFps ? 'accent-green' : 'accent-blue';
     crosshairEl.classList.toggle('mode-fps', inFps);
     crosshairEl.classList.toggle('mode-tps', !inFps);
 

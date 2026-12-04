@@ -1,6 +1,7 @@
 // ============================================================================
-// CONFIG.JS - Cau hinh chung cho game PaintCraft 3D (Voxel / Minecraft Style)
-// Cap nhat: Toc do loang cham muot hon + Vi tri Bang Highscore 3D ben trai tranh
+// CONFIG.JS - Cau hinh chung cho game PaintCraft 3D (Minecraft Voxel Style)
+// Hotbar 9 o chuan Minecraft:
+//   1-5: 5 mau son | 6: Son Trang (Tay) | 7: But Bresenham | 8: Sach Man Choi | 9: So Tay
 // ============================================================================
 
 export const CELL_BG = 0;       // Nen trang chua to (cung la ma mau cua Son Trang)
@@ -13,6 +14,7 @@ export const GRID_CONFIG = {
     bgRgb: [255, 255, 255],
     boundaryColor: '#142346',       // RGB(20, 35, 70) giong bai3_to_mau_bien.cpp
     boundaryRgb: [20, 35, 70],
+    frontierRgb: [255, 232, 74],    // Mau sang noi bat mat song frontier BFS/DFS/De quy
 };
 
 // 5 mau son tu bai3_to_mau_bien.cpp + Mau thu 6: Son Trang (tay rieng 1 vung)
@@ -23,6 +25,19 @@ export const PAINT_PALETTE = [
     { id: 5,       key: '4', name: 'Vàng',       hex: '#facc4b', rgb: [250, 204,  75], isEraser: false },
     { id: 6,       key: '5', name: 'Tím',        hex: '#b076f0', rgb: [176, 118, 240], isEraser: false },
     { id: CELL_BG, key: '6', name: 'Trắng',      hex: '#f4f7fc', rgb: [255, 255, 255], isEraser: true  },
+];
+
+// Hotbar 9 o chuan Minecraft
+export const HOTBAR_SLOTS = [
+    { index: 0, key: '1', kind: 'PAINT',      paintIndex: 0 },
+    { index: 1, key: '2', kind: 'PAINT',      paintIndex: 1 },
+    { index: 2, key: '3', kind: 'PAINT',      paintIndex: 2 },
+    { index: 3, key: '4', kind: 'PAINT',      paintIndex: 3 },
+    { index: 4, key: '5', kind: 'PAINT',      paintIndex: 4 },
+    { index: 5, key: '6', kind: 'PAINT',      paintIndex: 5 },
+    { index: 6, key: '7', kind: 'PEN',        hex: '#ff9638' },
+    { index: 7, key: '8', kind: 'LEVEL_BOOK', hex: '#3b82d6', accentHex: '#facc4b' },
+    { index: 8, key: '9', kind: 'GUIDE_BOOK', hex: '#9e3b33', accentHex: '#f2d06b' },
 ];
 
 export const CELL_RGB_LUT = (() => {
@@ -59,14 +74,13 @@ export const FILL_MODES = {
     },
 };
 
-// Dieu chinh toc do loang cham hon de nhin ro song thuat toan BFS/DFS/De quy
 export const FILL_SPEEDS = [
     { id: 'SLOW',   label: 'Rất chậm (Quan sát)', pixelsPerFrame: 16  },
     { id: 'MEDIUM', label: 'Vừa',                 pixelsPerFrame: 65  },
     { id: 'FAST',   label: 'Nhanh',               pixelsPerFrame: 260 },
 ];
 
-// Ban kinh nam cham hut nhe vao cac dinh A/B trong Sandbox (don vi: pixel tren luoi 160x120)
+// Ban kinh nam cham hut nhe vao cac dinh A/B trong Sandbox (pixel tren luoi 160x120)
 export const SANDBOX_SNAP_RADIUS = 5;
 
 export const WORLD_CONFIG = {

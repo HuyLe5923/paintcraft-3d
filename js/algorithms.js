@@ -200,6 +200,7 @@ export function createBoundaryFillJob(grid, width, height, sx, sy, fillColor, mo
             filledCount: 0,
             maxContainer: 0,
             stackOverflowed: false,
+            forEachFrontier() {},
             step() { return false; },
             flush() {},
         };
@@ -228,6 +229,12 @@ export function createBoundaryFillJob(grid, width, height, sx, sy, fillColor, mo
             filledCount: 1,
             maxContainer: 1,
             stackOverflowed: false,
+            // Duyet cac pixel dang nam trong Queue (mat song BFS) de highlight truc quan
+            forEachFrontier(cb) {
+                for (let i = head; i < tail; i++) {
+                    cb(qx[i], qy[i]);
+                }
+            },
             step(budget) {
                 let processed = 0;
                 let changed = false;
@@ -282,6 +289,13 @@ export function createBoundaryFillJob(grid, width, height, sx, sy, fillColor, mo
             filledCount: 0,
             maxContainer: 1,
             stackOverflowed: false,
+            // Duyet dinh Stack (mui sau DFS & cac nhanh cho quay lui)
+            forEachFrontier(cb) {
+                const start = Math.max(0, stackX.length - 120);
+                for (let i = start; i < stackX.length; i++) {
+                    cb(stackX[i], stackY[i]);
+                }
+            },
             step(budget) {
                 let painted = 0;
                 while (stackX.length > 0 && painted < budget) {
@@ -368,6 +382,14 @@ export function createBoundaryFillJob(grid, width, height, sx, sy, fillColor, mo
         filledCount: 0,
         maxContainer: maxDepth,
         stackOverflowed: overflowed,
+        // Highlight mui dau de quy vua di qua
+        forEachFrontier(cb) {
+            const start = Math.max(0, cursor - 28);
+            for (let i = start; i < cursor; i++) {
+                const idx = visitOrder[i];
+                cb(idx % width, Math.floor(idx / width));
+            }
+        },
         step(budget) {
             let painted = 0;
             while (cursor < visitOrder.length && painted < budget) {

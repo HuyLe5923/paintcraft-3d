@@ -6,7 +6,7 @@
     <title>PaintCraft 3D</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
     <script type="importmap">
         {
@@ -20,7 +20,7 @@
     <!-- Container 3D Three.js -->
     <div id="game-container"></div>
 
-    <!-- Hong tam (Crosshair) -->
+    <!-- Hong tam (Crosshair kieu Minecraft) -->
     <div id="crosshair" class="mode-tps" aria-hidden="true">
         <span class="ch-line ch-top"></span>
         <span class="ch-line ch-bottom"></span>
@@ -29,94 +29,137 @@
         <span class="ch-dot"></span>
     </div>
 
-    <!-- Thanh tien do khop Anh Mau + Bo dem gio & Ky luc o giua phia tren -->
-    <div id="progress-panel" class="hud-panel">
-        <div class="progress-header">
-            <span id="hud-level-name">Màn 1: Giao Hình Học (Bài 3)</span>
-            <strong id="hud-match-percent">0%</strong>
+    <!-- ==================== IN-GAME HUD (SIEU GON, KIEU MINECRAFT) ==================== -->
+    <div id="hud-root" class="hidden">
+        <!-- Hang HUD tren cung (Flex 3 cot: khong bao gio de nhau o moi do phan giai) -->
+        <div id="hud-top-bar">
+            <!-- Goc tren trai: Telemetry Thuat toan DHMT sieu gon -->
+            <div id="hud-algo-panel" class="mc-hud-box">
+                <div class="algo-pills" aria-label="Boundary Fill Mode">
+                    <span class="algo-pill active" data-mode="QUEUE"><kbd>Q</kbd> BFS</span>
+                    <span class="algo-pill" data-mode="STACK"><kbd>E</kbd> DFS</span>
+                    <span class="algo-pill" data-mode="RECURSIVE"><kbd>R</kbd> <span id="pill-recursive-label">Đệ quy</span></span>
+                </div>
+                <div class="hud-stats-grid">
+                    <div class="hud-stat"><span id="lbl-aim">Tia ngắm:</span><strong id="hud-aim-pixel">—</strong></div>
+                    <div class="hud-stat"><span id="lbl-speed-short">Tốc độ [F]:</span><strong id="hud-fill-speed" class="c-gold">Vừa</strong></div>
+                    <div class="hud-stat"><span id="lbl-last-seed">Seed:</span><strong id="hud-last-seed">—</strong></div>
+                    <div class="hud-stat"><span id="lbl-filled">Đã tô:</span><strong id="hud-filled-count">0 px</strong></div>
+                    <div class="hud-stat hud-stat-wide"><span id="hud-container-label">Max Queue:</span><strong id="hud-max-container">0</strong></div>
+                </div>
+            </div>
+
+            <!-- Giua phia tren: Ten man + Dong ho + Thanh XP Progress -->
+            <div id="progress-panel" class="mc-hud-box">
+                <div class="progress-header">
+                    <span id="hud-level-name">Màn 1: Giao Hình Học</span>
+                    <span class="timer-inline" id="timer-strip">
+                        <strong id="hud-timer">00:00.0</strong>
+                        <span class="timer-sep">|</span>
+                        <span class="best-wrap">★ <strong id="hud-best-time">--:--.-</strong></span>
+                    </span>
+                </div>
+
+                <div class="xp-bar-wrap" id="progress-track">
+                    <div class="xp-bar-fill" id="progress-fill" style="width: 0%"></div>
+                    <div class="xp-bar-ticks" aria-hidden="true"></div>
+                    <span class="xp-bar-label" id="hud-match-percent">0%</span>
+                </div>
+
+                <div id="sandbox-bar" class="hidden"></div>
+                <div id="win-banner" class="hidden"></div>
+            </div>
+
+            <!-- Goc tren phai: Chi 1 dong nhac gon mo Sach -->
+            <div id="hud-quick-hint" class="mc-hud-chip">[8] Sách Màn • [9] Sổ Tay</div>
         </div>
-        <div class="timer-strip" id="timer-strip">
-            <span><span id="lbl-timer">⏱ Thời gian:</span> <strong id="hud-timer">00:00.0</strong></span>
-            <span><span id="lbl-best">🏆 Kỷ lục:</span> <strong id="hud-best-time">--:--.-</strong></span>
-        </div>
-        <div class="progress-track" id="progress-track">
-            <div id="progress-fill" style="width: 0%"></div>
-        </div>
-        <div id="sandbox-bar" class="hidden"></div>
-        <div id="win-banner" class="hidden"></div>
+
+        <!-- Action prompt khi cam Sach hoac But -->
+        <div id="item-action-prompt" class="hidden"></div>
+
+        <!-- Toast thong bao ngan -->
+        <div id="toast" class="hidden"></div>
+
+        <!-- Ten vat pham noi phia tren Hotbar kieu Minecraft -->
+        <div id="hotbar-item-label" class="hidden"></div>
+
+        <!-- Thanh Hotbar 9 o chuan Minecraft -->
+        <div id="hotbar" aria-label="Minecraft Hotbar"></div>
     </div>
 
-    <!-- HUD goc tren trai: Thong so thuat toan -->
-    <div id="hud-top-left" class="hud-panel">
-        <div class="hud-title">PAINTCRAFT <span id="hud-badge" class="badge">3D</span></div>
+    <!-- ==================== TITLE SCREEN PANORAMA (VAO GAME) ==================== -->
+    <div id="title-screen">
+        <div class="title-center">
+            <div class="title-badge" id="title-course-badge">ĐỒ HỌA MÁY TÍNH</div>
+            <div class="title-logo-wrap">
+                <h1 class="mc-logo">PAINTCRAFT 3D</h1>
+                <div class="mc-splash" id="title-splash">Bresenham • Midpoint • Boundary Fill!</div>
+            </div>
+            <p class="title-sub" id="title-sub"></p>
 
-        <div class="algo-pills" aria-label="Boundary Fill Mode">
-            <span class="algo-pill active" data-mode="QUEUE"><kbd>Q</kbd> BFS</span>
-            <span class="algo-pill" data-mode="STACK"><kbd>E</kbd> DFS</span>
-            <span class="algo-pill" data-mode="RECURSIVE"><kbd>R</kbd> <span id="pill-recursive-label">Đệ quy</span></span>
-        </div>
-
-        <div class="hud-row">
-            <span id="lbl-tool">Công cụ:</span>
-            <strong id="hud-tool-mode" class="accent-green">Súng Sơn</strong>
-        </div>
-        <div class="hud-row">
-            <span id="lbl-camera">Góc nhìn:</span>
-            <strong id="hud-camera-mode" class="accent-blue">Thứ 3 (TPS)</strong>
-        </div>
-        <div class="hud-row">
-            <span id="lbl-fill-speed">Tốc độ loang (<kbd>F</kbd>):</span>
-            <strong id="hud-fill-speed" class="accent-yellow">Vừa</strong>
-        </div>
-        <div class="hud-row">
-            <span id="lbl-sound">Âm thanh (<kbd>M</kbd>):</span>
-            <strong id="hud-sound-state" class="accent-green">Đang bật</strong>
-        </div>
-        <div class="hud-row">
-            <span id="lbl-aim">Tia ngắm:</span>
-            <strong id="hud-aim-pixel">Chưa ngắm vào tranh</strong>
-        </div>
-        <hr class="hud-divider" />
-        <div class="hud-row">
-            <span id="lbl-last-seed">Seed vừa bắn:</span>
-            <strong id="hud-last-seed">—</strong>
-        </div>
-        <div class="hud-row">
-            <span id="lbl-filled">Đã tô (lần gần nhất):</span>
-            <strong id="hud-filled-count">0 px</strong>
-        </div>
-        <div class="hud-row">
-            <span id="hud-container-label">Max Queue (BFS):</span>
-            <strong id="hud-max-container">0</strong>
+            <div class="mc-menu-stack">
+                <button id="btn-title-play" class="mc-btn mc-btn-primary" type="button">VÀO PHÒNG TRANH</button>
+                <div class="mc-menu-row">
+                    <button id="btn-title-guide" class="mc-btn" type="button">MỞ SỔ TAY</button>
+                    <button id="btn-title-lang" class="mc-btn mc-btn-small" type="button">VI / EN</button>
+                </div>
+            </div>
+            <p class="title-hint" id="title-hint"></p>
         </div>
     </div>
 
-    <!-- HUD goc tren phai: Phim tat nhanh -->
-    <div id="hud-top-right" class="hud-panel">
-        <div id="controls-title" class="hud-subtitle">ĐIỀU KHIỂN</div>
-        <ul id="controls-list" class="controls-list"></ul>
+    <!-- ==================== PAUSE MENU SIEU GON (BAM ESC) ==================== -->
+    <div id="pause-screen" class="hidden">
+        <div class="pause-panel">
+            <h2 id="pause-title" class="mc-heading">TẠM DỪNG</h2>
+            <div class="mc-menu-stack">
+                <button id="btn-pause-resume" class="mc-btn mc-btn-primary" type="button">TIẾP TỤC CHƠI</button>
+                <button id="btn-pause-level-book" class="mc-btn" type="button">MỞ SÁCH MÀN CHƠI [8]</button>
+                <button id="btn-pause-guide-book" class="mc-btn" type="button">MỞ SỔ TAY HƯỚNG DẪN [9]</button>
+                <button id="btn-pause-lang" class="mc-btn" type="button">NGÔN NGỮ: TIẾNG VIỆT</button>
+            </div>
+        </div>
     </div>
 
-    <!-- Thong bao ngan (Toast) -->
-    <div id="toast" class="hidden"></div>
+    <!-- ==================== MINECRAFT WRITTEN BOOK OVERLAY (1 TRANG KHO DOC CHUAN BOOK.PNG) ==================== -->
+    <div id="book-overlay" class="hidden" role="dialog" aria-modal="true">
+        <div class="book-stage">
+            <div id="book-frame" data-book="LEVEL_BOOK">
+                <div class="book-ribbon" aria-hidden="true"></div>
+                <div class="book-pages-stack">
+                    <div class="book-single-page">
+                        <div class="book-meta-row">
+                            <span id="book-header-title" class="book-meta-title">SÁCH MÀN CHƠI</span>
+                            <span id="book-page-indicator">Trang 1 / 3</span>
+                        </div>
 
-    <!-- Thanh chon mau son (Hotbar 6 o kieu Minecraft: 5 mau + 1 Trang tay) -->
-    <div id="hotbar" aria-label="Paint Hotbar"></div>
+                        <div class="book-page-body" id="book-page-content"></div>
 
-    <!-- Man hinh Start / Pause + Menu chon man choi & Nut doi ngon ngu VI/EN -->
-    <div id="overlay">
-        <div class="overlay-card">
-            <button id="btn-lang-toggle" type="button" title="Switch Vietnamese / English">🌐 VI / EN</button>
+                        <div class="book-nav-row">
+                            <button id="btn-book-prev" class="mc-book-arrow" type="button" aria-label="Previous page" title="Trang trước [←]">
+                                <svg viewBox="0 0 18 10" width="46" height="26" shape-rendering="crispEdges" aria-hidden="true">
+                                    <path class="arrow-outline" d="M6 0h2v2h7v1h2v4h-2v1H8v2H6V9H4V8H2V7H0V3h2V2h2V1h2V0z"/>
+                                    <path class="arrow-fill" d="M6 2h1v2h8v2H7v2H6V7H4V6H2V4h2V3h2V2z"/>
+                                    <path class="arrow-hi" d="M6 2h1v1H5v1H3v1H2V4h2V3h2V2zm1 2h8v1H7V4z"/>
+                                </svg>
+                            </button>
+                            <span class="book-nav-hint" id="book-nav-hint">← / →</span>
+                            <button id="btn-book-next" class="mc-book-arrow" type="button" aria-label="Next page" title="Trang sau [→]">
+                                <svg viewBox="0 0 18 10" width="46" height="26" shape-rendering="crispEdges" aria-hidden="true">
+                                    <path class="arrow-outline" d="M10 0h2v1h2v1h2v1h2v4h-2v1h-2v1h-2v1h-2V8H3V7H1V3h2V2h7V0z"/>
+                                    <path class="arrow-fill" d="M11 2h1v1h2v1h2v2h-2v1h-2v1h-1V6H3V4h8V2z"/>
+                                    <path class="arrow-hi" d="M11 2h1v1h2v1h2v1h-1V4h-2V3h-2V2zM3 4h8v1H3V4z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-            <div id="overlay-badge" class="overlay-badge">ĐỒ HỌA MÁY TÍNH</div>
-            <h1>PAINTCRAFT 3D</h1>
-            <p id="overlay-desc" class="overlay-desc"></p>
-
-            <div id="level-selector-title" class="level-selector-title">CHỌN MÀN CHƠI</div>
-            <div id="level-grid" class="level-grid"></div>
-
-            <button id="btn-play" type="button">BẮT ĐẦU / TIẾP TỤC</button>
-            <p id="overlay-hint" class="overlay-hint"></p>
+            <!-- Nut Done chuan Minecraft nam tach rieng phia duoi quyen sach -->
+            <div class="book-done-bar">
+                <button id="btn-book-close" class="mc-btn book-done-btn" type="button">Xong</button>
+            </div>
         </div>
     </div>
 
