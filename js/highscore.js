@@ -37,7 +37,32 @@ export class HighscoreManager {
             const raw = window.localStorage?.getItem(STORAGE_KEY);
             if (!raw) return {};
             const parsed = JSON.parse(raw);
-            return parsed && typeof parsed === 'object' ? parsed : {};
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+            const clean = {};
+            for (const [key, list] of Object.entries(parsed)) {
+                if (!Array.isArray(list)) continue;
+                const valid = [];
+                for (const e of list) {
+                    if (
+                        e &&
+                        typeof e === 'object' &&
+                        Number.isFinite(e.timeMs) && e.timeMs >= 0 &&
+                        Number.isInteger(e.shots) && e.shots >= 0 &&
+                        typeof e.mode === 'string'
+                    ) {
+                        valid.push({
+                            timeMs: Math.round(e.timeMs),
+                            shots: e.shots,
+                            mode: e.mode.slice(0, 12),
+                        });
+                    }
+                }
+                if (valid.length > 0) {
+                    valid.sort((a, b) => a.timeMs - b.timeMs);
+                    clean[key] = valid.slice(0, MAX_ENTRIES_PER_LEVEL);
+                }
+            }
+            return clean;
         } catch (_err) {
             return {};
         }
@@ -66,12 +91,10 @@ export class HighscoreManager {
         const list = [...this.getTopScores(levelId)];
         const prevBest = list.length > 0 ? list[0].timeMs : Infinity;
 
-        const now = new Date();
         const entry = {
             timeMs: Math.round(timeMs),
             shots,
             mode: modeShort,
-            date: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
         };
 
         list.push(entry);

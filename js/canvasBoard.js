@@ -11,7 +11,6 @@ import {
     CELL_BOUNDARY,
     CELL_RGB_LUT,
     GRID_CONFIG,
-    PAINT_PALETTE,
     SANDBOX_SNAP_RADIUS,
 } from './config.js';
 import {
@@ -209,7 +208,6 @@ export class CanvasBoard {
         this.penOverlayActive = false;
         this.pendingLineStart = null;
         this.sandboxVertices = [];
-        this.sandboxLineCount = 0;
         this.hoverPreview = null;
 
         this.lastStats = {
@@ -219,7 +217,6 @@ export class CanvasBoard {
             filledCount: 0,
             maxContainer: 0,
             stackOverflowed: false,
-            colorName: PAINT_PALETTE[0].name,
         };
 
         this.matchPercent = 0;
@@ -239,7 +236,6 @@ export class CanvasBoard {
         this.pendingLineStart = null;
         this.sandboxVertices = [];
         this.hoverPreview = null;
-        this.sandboxLineCount = 0;
         this.isCompleted = false;
 
         if (this.level.isSandbox) {
@@ -274,17 +270,11 @@ export class CanvasBoard {
         const w = this.refCanvas.width;
         const h = this.refCanvas.height;
         const t = this.i18n?.t;
+        if (!t) return;
 
-        const title = t ? t.sbTitle : 'CHẾ ĐỘ SANDBOX';
-        const subtitle = t ? t.sbSubtitle : 'Có vòng NAM CHÂM hút nhẹ vào đỉnh A, B!';
-        const lines = t ? t.sbLines : [
-            '• Bấm [B]: Bật Bút vẽ biên Bresenham',
-            '• Click A → B để vẽ vách biên kín',
-            '• Đưa tâm vào vòng xanh để hút khớp đỉnh cũ',
-            '• Lướt chuột ra ngoài vòng để thoát dễ dàng',
-            '• Bấm [B] lại → Cầm súng sơn bắn loang!',
-            '• Bấm [6] Sơn Trắng tẩy | [C] Xóa làm lại',
-        ];
+        const title = t.sbTitle || '';
+        const subtitle = t.sbSubtitle || '';
+        const lines = t.sbLines || [];
 
         ctx.fillStyle = '#201c18';
         ctx.fillRect(0, 0, w, h);
@@ -318,7 +308,6 @@ export class CanvasBoard {
         this.pendingLineStart = null;
         this.sandboxVertices = [];
         this.hoverPreview = null;
-        this.sandboxLineCount = 0;
         this.isCompleted = false;
 
         this.grid.fill(CELL_BG);
@@ -456,21 +445,27 @@ export class CanvasBoard {
 
         if (!this.pendingLineStart) {
             this.pendingLineStart = { x: px, y: py };
-            this._addSandboxVertex(px, py);
             this._syncMainTexture();
             return { stage: 'FIRST_POINT', a: this.pendingLineStart, snapped: resolved.snapped };
         }
 
         const a = this.pendingLineStart;
+        if (px === a.x && py === a.y) {
+            this.pendingLineStart = null;
+            this._syncMainTexture();
+            return { stage: 'CANCELLED', a, snapped: resolved.snapped };
+        }
+
         const b = { x: px, y: py };
+        for (const j of this.activeJobs) j.flush();
+        this.activeJobs = [];
         drawLineBresenham(this.grid, this.width, this.height, a.x, a.y, b.x, b.y, CELL_BOUNDARY);
         this._rebuildRegionMap();
         this._addSandboxVertex(a.x, a.y);
         this._addSandboxVertex(b.x, b.y);
         this.pendingLineStart = null;
-        this.sandboxLineCount++;
         this._syncMainTexture();
-        return { stage: 'LINE_DRAWN', a, b, count: this.sandboxLineCount, snapped: resolved.snapped };
+        return { stage: 'LINE_DRAWN', a, b, snapped: resolved.snapped };
     }
 
     // ==================== BOUNDARY FILL (SONG SONG + AN DE CUNG VUNG) ====================
@@ -520,7 +515,6 @@ export class CanvasBoard {
             filledCount: job.filledCount,
             maxContainer: job.maxContainer,
             stackOverflowed: job.stackOverflowed,
-            colorName: paintEntry.name,
         };
 
         if (interruptedOld) this._recomputeMatch();
@@ -606,9 +600,8 @@ export class CanvasBoard {
         }
 
         const rawScore = (correctColored - wrongOnWhiteBg * 0.25) / totalColoredTarget;
-        this.matchPercent = Math.max(0, Math.min(100, Math.round(rawScore * 100)));
         this.isCompleted = (correctColored === totalColoredTarget) && (wrongOnWhiteBg === 0);
-        if (this.isCompleted) this.matchPercent = 100;
+        this.matchPercent = this.isCompleted ? 100 : Math.max(0, Math.min(99, Math.round(rawScore * 100)));
     }
 
     _syncMainTexture() {

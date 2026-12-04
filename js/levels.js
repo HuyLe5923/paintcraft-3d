@@ -20,9 +20,6 @@ export const LEVELS = [
     // Khong con bat ky manh vun nho nao kho ngam ban!
     {
         id: 1,
-        shortName: 'Màn 1',
-        name: 'Màn 1: Giao Hình Học (Bài 3)',
-        subtitle: 'Bresenham + Midpoint Circle (7 vùng lớn rõ nét)',
         isSandbox: false,
         drawBoundaries(grid, w, h) {
             drawRectBoundary(grid, w, h, 2, 2, w - 3, h - 3, CELL_BOUNDARY);
@@ -49,9 +46,6 @@ export const LEVELS = [
     // ==================== MAN 2: NGOI NHA & MAT TROI ====================
     {
         id: 2,
-        shortName: 'Màn 2',
-        name: 'Màn 2: Ngôi Nhà & Mặt Trời',
-        subtitle: 'Bresenham + Midpoint Circle & Ellipse (8 vùng)',
         isSandbox: false,
         drawBoundaries(grid, w, h) {
             // Khung ngoai + duong chan troi (mat co)
@@ -90,9 +84,6 @@ export const LEVELS = [
     // ==================== MAN 3: KHUON MAT CREEPER (MINECRAFT) ====================
     {
         id: 3,
-        shortName: 'Màn 3',
-        name: 'Màn 3: Khuôn Mặt Creeper',
-        subtitle: 'Minecraft Voxel Art bang Bresenham (6 vùng)',
         isSandbox: false,
         drawBoundaries(grid, w, h) {
             drawRectBoundary(grid, w, h, 2, 2, w - 3, h - 3, CELL_BOUNDARY);
@@ -135,9 +126,6 @@ export const LEVELS = [
     // ==================== MAN 4: TRANH KINH MAU (THU THACH) ====================
     {
         id: 4,
-        shortName: 'Màn 4',
-        name: 'Màn 4: Tranh Kính Màu',
-        subtitle: 'Thử thách đa vùng: Ellipse + Circle + Hình thoi (11 vùng)',
         isSandbox: false,
         drawBoundaries(grid, w, h) {
             drawRectBoundary(grid, w, h, 2, 2, w - 3, h - 3, CELL_BOUNDARY);
@@ -179,9 +167,6 @@ export const LEVELS = [
     // ==================== MAN 5: CHE DO SANDBOX TU VE BIEN ====================
     {
         id: 5,
-        shortName: 'Sandbox',
-        name: 'Chế Độ Sandbox: Tự Vẽ Biên',
-        subtitle: 'Bấm [B] kẻ đường biên Bresenham rồi bắn sơn tự do!',
         isSandbox: true,
         drawBoundaries(grid, w, h) {
             // Chi ve vien khung bao ngoai, ben trong trong tron de nguoi choi tu sang tao

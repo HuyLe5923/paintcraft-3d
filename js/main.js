@@ -61,6 +61,9 @@ const sound = new SoundManager();
 const raycaster = new THREE.Raycaster();
 const screenCenter = new THREE.Vector2(0, 0);
 const muzzleWorldPos = new THREE.Vector3();
+const envNormalMatrix = new THREE.Matrix3();
+const envHitNormal = new THREE.Vector3();
+const aimHitScratch = { gx: 0, gy: 0, worldPoint: new THREE.Vector3() };
 const winConfettiPos = new THREE.Vector3(
     WORLD_CONFIG.mainFrame.x,
     WORLD_CONFIG.mainFrame.y,
@@ -252,7 +255,7 @@ function resumeGameplay() {
     document.activeElement?.blur?.();
     syncScreensVisibility();
     updateToolVisuals();
-    lockPointer();
+    if (!isLocked) lockPointer();
 }
 
 function pauseGameplay() {
@@ -315,6 +318,7 @@ const books = new BookController({
         toggleLanguage(false);
     },
     onResetCanvas: () => {
+        projectiles.clearBullets();
         canvasBoard.resetMainGrid();
         resetRunTimer();
         sound.playClick();
@@ -379,9 +383,11 @@ function getSlotShortTag(slot) {
     return t.slotGuideBookShort;
 }
 
+let hotbarSlotEls = [];
+
 function renderHotbar() {
     hotbarEl.innerHTML = '';
-    HOTBAR_SLOTS.forEach((slot, idx) => {
+    hotbarSlotEls = HOTBAR_SLOTS.map((slot, idx) => {
         const paint = slot.kind === 'PAINT' ? PAINT_PALETTE[slot.paintIndex] : null;
         const iconUrl = getHotbarIconDataUrl(slot, paint);
         const div = document.createElement('div');
@@ -408,6 +414,7 @@ function renderHotbar() {
             e.stopPropagation();
         });
         hotbarEl.appendChild(div);
+        return div;
     });
 }
 
@@ -427,7 +434,9 @@ function selectSlot(idx, playSfx = true) {
     const penActive = slot.kind === 'PEN' && canvasBoard.level.isSandbox;
     canvasBoard.setPenOverlayActive(penActive);
 
-    renderHotbar();
+    for (let i = 0; i < hotbarSlotEls.length; i++) {
+        hotbarSlotEls[i].classList.toggle('active', i === activeSlotIndex);
+    }
     updateToolVisuals();
     showHotbarItemName(getSlotDisplayName(slot));
 
@@ -509,6 +518,7 @@ function toggleLanguage(showNotification = true) {
 }
 
 function switchLevel(index, notify = true) {
+    projectiles.clearBullets();
     resetRunTimer();
     canvasBoard.loadLevelByIndex(index);
     highscore.renderBoardTexture(canvasBoard.level, i18n);
@@ -670,13 +680,18 @@ function handlePrimaryAction() {
             return;
         }
         const res = canvasBoard.clickSandboxBoundaryPoint(lastAimHit.gx, lastAimHit.gy);
+        if (res.stage === 'CANCELLED') {
+            sound.playBlocked();
+            updateStatsHUD();
+            return;
+        }
         player.triggerRecoil();
         camCtrl.triggerRecoil();
         sound.playDrawLine();
         const snapNote = res.snapped ? t.toastSnapNote : '';
         if (res.stage === 'FIRST_POINT') {
             showToast(t.toastFirstPoint(res.a.x, res.a.y, snapNote), 2000);
-        } else {
+        } else if (res.stage === 'LINE_DRAWN') {
             showToast(t.toastLineDrawn(res.a.x, res.a.y, res.b.x, res.b.y, snapNote), 1900);
         }
         updateStatsHUD();
@@ -734,15 +749,25 @@ function handlePrimaryAction() {
     }
 
     raycaster.setFromCamera(screenCenter, camera);
-    const envHits = raycaster.intersectObjects(world.collidableEnv, false);
-    const fallbackTarget = envHits.length > 0
-        ? envHits[0].point
-        : camera.position.clone().add(camCtrl.getLookDirection(player).multiplyScalar(22));
+    const envHits = raycaster.intersectObjects(world.collidableEnv, true);
+    let fallbackTarget;
+    let hitNormal;
+    if (envHits.length > 0) {
+        const hit = envHits[0];
+        fallbackTarget = hit.point;
+        if (hit.face?.normal) {
+            envNormalMatrix.getNormalMatrix(hit.object.matrixWorld);
+            hitNormal = envHitNormal.copy(hit.face.normal).applyMatrix3(envNormalMatrix).normalize();
+        }
+    } else {
+        fallbackTarget = camera.position.clone().add(camCtrl.getLookDirection(player).multiplyScalar(22));
+    }
 
     projectiles.spawnPaintball({
         startPos: muzzleWorldPos,
         targetPos: fallbackTarget,
         colorHex: paint.hex,
+        hitNormal,
         onImpact: () => sound.playBlocked(),
     });
 }
@@ -783,7 +808,7 @@ document.addEventListener('pointerlockchange', () => {
             clearTimeout(lockPromptTimer);
             lockPromptTimer = null;
         }
-        if (books.isOpen()) books.close(false);
+        if (books.isOpen()) books.close(true);
     } else {
         lastPointerUnlockAt = performance.now();
         clearMovementInput();
@@ -948,6 +973,7 @@ window.addEventListener('keydown', (e) => {
         }
         case 'KeyC':
             if (inGame) {
+                projectiles.clearBullets();
                 canvasBoard.resetMainGrid();
                 resetRunTimer();
                 sound.playClick();
@@ -1015,7 +1041,10 @@ function updateCanvasAimCheck() {
         const uv = hits[0].uv;
         const gx = Math.min(GRID_CONFIG.width - 1, Math.max(0, Math.floor(uv.x * GRID_CONFIG.width)));
         const gy = Math.min(GRID_CONFIG.height - 1, Math.max(0, Math.floor((1 - uv.y) * GRID_CONFIG.height)));
-        lastAimHit = { gx, gy, worldPoint: hits[0].point.clone() };
+        aimHitScratch.gx = gx;
+        aimHitScratch.gy = gy;
+        aimHitScratch.worldPoint.copy(hits[0].point);
+        lastAimHit = aimHitScratch;
         crosshairEl.classList.add('on-canvas');
 
         if (inPen) {
@@ -1065,14 +1094,15 @@ function animate() {
                 elapsedMs += dt * 1000;
             }
         }
-        camCtrl.update(dt, player, isAiming, canControl && isMoving);
+        camCtrl.update(dt, player, isAiming, canControl && isMoving, world.collidableEnv);
     }
 
     world.update(dt);
-    projectiles.update(dt);
-
-    const speed = FILL_SPEEDS[currentSpeedIndex];
-    canvasBoard.update(speed.pixelsPerFrame);
+    if (uiMode === 'PLAYING') {
+        projectiles.update(dt);
+        const speed = FILL_SPEEDS[currentSpeedIndex];
+        canvasBoard.update(speed.pixelsPerFrame);
+    }
     updateStatsHUD();
 
     const inFps = camCtrl.isInFirstPerson();

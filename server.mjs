@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname);
 
 const HOST = '127.0.0.1';
 const START_PORT = 5500;
@@ -35,11 +36,18 @@ const MIME_TYPES = {
 function createRequestHandler() {
     return (req, res) => {
         const rawUrl = (req.url || '/').split('?')[0];
-        const reqPath = rawUrl === '/' ? '/index.html' : decodeURIComponent(rawUrl);
-        const safePath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
-        const filePath = path.join(__dirname, safePath);
+        let reqPath;
+        try {
+            reqPath = rawUrl === '/' ? '/index.html' : decodeURIComponent(rawUrl);
+        } catch (_err) {
+            res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('400 Bad Request');
+            return;
+        }
+        const normalized = path.posix.normalize('/' + reqPath.replace(/\\/g, '/'));
+        const filePath = path.resolve(rootDir, '.' + normalized);
 
-        if (!filePath.startsWith(__dirname)) {
+        if (filePath !== rootDir && !filePath.startsWith(rootDir + path.sep)) {
             res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
             res.end('403 Forbidden');
             return;

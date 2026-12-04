@@ -550,6 +550,13 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     capF.position.set(0, lowWallH + 0.09, 11.6);
     scene.add(leftWall, rightWall, frontWall, capL, capR, capF);
 
+    const propMeshes = [];
+    function addPropMeshes(obj) {
+        obj.traverse((child) => {
+            if (child.isMesh) propMeshes.push(child);
+        });
+    }
+
     // 4 Cot tru go soi (Oak Log) co de da cuoi
     const pillarPositions = [[-11.8, -9.5], [11.8, -9.5], [-11.8, 11.4], [11.8, 11.4]];
     for (const [px, pz] of pillarPositions) {
@@ -567,6 +574,7 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
         cap.castShadow = true;
 
         scene.add(base, pillar, cap);
+        propMeshes.push(base, pillar, cap);
     }
 
     // 6. Den long Lantern + 2 PointLight vang am (tiet kiem GPU, anh sang cuc co chieu sau)
@@ -590,7 +598,6 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
 
     // 7. HE THONG TRANG TRI MINECRAFT + COLLIDER LEO TREO (PARKOUR)
     const colliders = [];
-    const propMeshes = [];
     function addBoxCollider(cx, cy, cz, w, h, d) {
         colliders.push({
             minX: cx - w / 2, maxX: cx + w / 2,
@@ -651,9 +658,13 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     addSolidBlock(0.9, 0.86, 0.9, -10.8, 0.43, -1.5, chestMats);
 
     // 7C. 2 Be doc sach (Lectern) co collider dung len duoc
-    scene.add(createLectern(9.2, -4.5, -Math.PI * 0.42, planksMat, darkWoodMat));
+    const lecternR = createLectern(9.2, -4.5, -Math.PI * 0.42, planksMat, darkWoodMat);
+    scene.add(lecternR);
+    addPropMeshes(lecternR);
     addBoxCollider(9.2, 0.55, -4.5, 0.85, 1.1, 0.85);
-    scene.add(createLectern(-9.2, -4.5, Math.PI * 0.42, planksMat, darkWoodMat));
+    const lecternL = createLectern(-9.2, -4.5, Math.PI * 0.42, planksMat, darkWoodMat);
+    scene.add(lecternL);
+    addPropMeshes(lecternL);
     addBoxCollider(-9.2, 0.55, -4.5, 0.85, 1.1, 0.85);
 
     // 7D. Ghe go dai (Oak Bench) ben trai & Ban pha mau ben phai
@@ -667,8 +678,13 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     scene.add(benchLeg1, benchLeg2);
 
     // Ban pha mau ben phai (1.1 x 0.95 x 2.2) + lo son mini phia tren
-    addSolidBlock(1.1, 0.16, 2.2, 10.6, 0.87, -0.5, planksMat);
-    addBoxCollider(10.6, 0.47, -0.5, 1.1, 0.95, 2.2);
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 2.2), planksMat);
+    tableTop.position.set(10.6, 0.87, -0.5);
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    scene.add(tableTop);
+    propMeshes.push(tableTop);
+    addBoxCollider(10.6, 0.475, -0.5, 1.1, 0.95, 2.2);
     for (const lz of [-1.4, 0.4]) {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.79, 0.2), darkWoodMat);
         leg.position.set(10.6, 0.395, lz);
@@ -743,6 +759,7 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
         bush.position.set(px, 1.5, pz);
         bush.castShadow = true;
         scene.add(pot, bush);
+        propMeshes.push(pot, bush);
         addBoxCollider(px, 1.3, pz, 0.76, 1.15, 0.76);
     }
 
@@ -756,6 +773,7 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
         const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.42), lanternMat);
         lamp.position.set(px, 2.52, pz);
         scene.add(post, lamp);
+        propMeshes.push(post, lamp);
         addBoxCollider(px, 1.75, pz, 0.45, 2.0, 0.45);
     }
 
@@ -777,6 +795,7 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     hsSign.mesh.position.set(0, hf.height / 2 + 0.56, 0.05);
     hsFrameGroup.add(hsSign.mesh);
     scene.add(hsFrameGroup);
+    addPropMeshes(hsFrameGroup);
 
     // 9. KHUNG TRANH CHINH (Giua)
     const mf = WORLD_CONFIG.mainFrame;
@@ -796,6 +815,7 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     mainSign.mesh.position.set(0, mf.height / 2 + 0.66, 0.05);
     mainFrameGroup.add(mainSign.mesh);
     scene.add(mainFrameGroup);
+    addPropMeshes(mainFrameGroup);
 
     // 10. KHUNG ANH MAU REFERENCE (Ben phai)
     const rf = WORLD_CONFIG.refFrame;
@@ -815,6 +835,7 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     refSign.mesh.position.set(0, rf.height / 2 + 0.56, 0.05);
     refFrameGroup.add(refSign.mesh);
     scene.add(refFrameGroup);
+    addPropMeshes(refFrameGroup);
 
     // Tham len do-vang goi y vi tri dung ngam ban (thay cho vach vang troi)
     const carpetOuter = new THREE.Mesh(
@@ -835,8 +856,10 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     PAINT_PALETTE.forEach((p, idx) => {
         const bx = -4.2 + idx * 0.92;
         const bz = -8.2;
-        scene.add(createPaintBucket(bx, bz, p.hex, ironMat));
-        addBoxCollider(bx, 0.25, bz, 0.54, 0.5, 0.54);
+        const bucket = createPaintBucket(bx, bz, p.hex, ironMat);
+        scene.add(bucket);
+        addPropMeshes(bucket);
+        addBoxCollider(bx, 0.315, bz, 0.60, 0.63, 0.60);
     });
 
     // 11. Canh quan cay soi & hoa voxel ngoai san
@@ -870,7 +893,6 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
     let worldTime = 0;
     return {
         mainCanvasMesh,
-        refCanvasMesh,
         collidableEnv,
         colliders,
         setSignLanguage(t) {
@@ -886,7 +908,7 @@ export function createWorld(scene, canvasBoard, highscoreManager) {
             }
             // Dom lua bay nhe quanh den long + anh sang am nhap nhe
             for (const sp of flameSparks) {
-                const cyc = (worldTime * 0.8 + sp.phase) % 1;
+                const cyc = (((worldTime * 0.8 + sp.phase) % 1) + 1) % 1;
                 sp.mesh.position.x = sp.baseX + Math.sin(worldTime * 3 + sp.phase) * 0.08;
                 sp.mesh.position.y = sp.baseY + cyc * 0.55;
                 sp.mesh.scale.setScalar(Math.max(0.2, 1 - cyc));

@@ -14,16 +14,16 @@ import { CELL_BOUNDARY } from './config.js';
 const DX4 = [1, -1, 0, 0];
 const DY4 = [0, 0, 1, -1];
 
-export function inBounds(x, y, width, height) {
+function inBounds(x, y, width, height) {
     return x >= 0 && x < width && y >= 0 && y < height;
 }
 
-export function getPixel(grid, width, height, x, y) {
+function getPixel(grid, width, height, x, y) {
     if (!inBounds(x, y, width, height)) return CELL_BOUNDARY;
     return grid[y * width + x];
 }
 
-export function putPixel(grid, width, height, x, y, colorId) {
+function putPixel(grid, width, height, x, y, colorId) {
     if (!inBounds(x, y, width, height)) return;
     grid[y * width + x] = colorId;
 }
@@ -394,6 +394,7 @@ export function createBoundaryFillJob(grid, width, height, sx, sy, fillColor, mo
             let painted = 0;
             while (cursor < visitOrder.length && painted < budget) {
                 const idx = visitOrder[cursor++];
+                if (grid[idx] === boundaryColor) continue;
                 grid[idx] = fillColor;
                 job.filledCount++;
                 painted++;

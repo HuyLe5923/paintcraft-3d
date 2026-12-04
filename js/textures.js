@@ -24,10 +24,8 @@ function hexToRgb(hex) {
     return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
-function rgbStr(r, g, b, a = 1) {
-    return a < 1
-        ? `rgba(${clampByte(r)},${clampByte(g)},${clampByte(b)},${a})`
-        : `rgb(${clampByte(r)},${clampByte(g)},${clampByte(b)})`;
+function rgbStr(r, g, b) {
+    return `rgb(${clampByte(r)},${clampByte(g)},${clampByte(b)})`;
 }
 
 function makePixelCanvas(size = 16) {
@@ -455,10 +453,7 @@ export function createBarrelTextures() {
 export function createWoolTexture(hexColor, seed = 850) {
     const { canvas, ctx } = makePixelCanvas(16);
     const rng = createRng(seed);
-    const c = new THREE.Color(hexColor);
-    const br = Math.round(c.r * 255);
-    const bg = Math.round(c.g * 255);
-    const bb = Math.round(c.b * 255);
+    const [br, bg, bb] = hexToRgb(hexColor);
     for (let y = 0; y < 16; y++) {
         for (let x = 0; x < 16; x++) {
             const weave = ((x + y) % 2 === 0 ? 8 : -8) + (rng() - 0.5) * 20;

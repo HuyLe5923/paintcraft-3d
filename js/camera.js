@@ -12,6 +12,8 @@ import {
     createPaintGunModel,
 } from './player.js';
 
+const FPS_BLEND_THRESHOLD = 0.68;
+
 function pseudoNoise(t, seed) {
     const x = Math.sin(t * 12.9898 + seed * 78.233) * 43758.5453;
     return (x - Math.floor(x)) * 2 - 1;
@@ -41,6 +43,8 @@ export class CameraController {
         this._fpsTarget = new THREE.Vector3();
         this._finalPos = new THREE.Vector3();
         this._finalTarget = new THREE.Vector3();
+        this._camRaycaster = new THREE.Raycaster();
+        this._camRayDir = new THREE.Vector3();
     }
 
     _buildFirstPersonViewmodel() {
@@ -75,12 +79,11 @@ export class CameraController {
         this.fpBook.group.visible = false;
 
         this.viewmodelRoot.add(forearm, sleeve, this.fpGun.group, this.fpPen, this.fpBook.group);
+        this.viewmodelRoot.traverse((obj) => {
+            obj.castShadow = false;
+        });
         this.viewmodelRoot.position.set(0.28, -0.24, -0.46);
         this.camera.add(this.viewmodelRoot);
-    }
-
-    setPaintColor(hex) {
-        this.fpGun.setPaintColor(hex);
     }
 
     setHeldSlot(slot, paintEntry = null) {
@@ -136,7 +139,7 @@ export class CameraController {
         }
     }
 
-    update(dt, player, isAiming, isMoving) {
+    update(dt, player, isAiming, isMoving, collidableEnv = null) {
         const targetBlend = isAiming ? 1 : 0;
         const t = 1 - Math.exp(-CAMERA_CONFIG.blendSpeed * dt);
         this.aimBlend = THREE.MathUtils.lerp(this.aimBlend, targetBlend, t);
@@ -157,6 +160,22 @@ export class CameraController {
         this._tpsPos.x = THREE.MathUtils.clamp(this._tpsPos.x, -camLimitX, camLimitX);
         this._tpsPos.z = THREE.MathUtils.clamp(this._tpsPos.z, WORLD_CONFIG.minZ - 0.8, WORLD_CONFIG.maxZ + 0.6);
         this._tpsPos.y = Math.max(0.45, this._tpsPos.y);
+
+        if (collidableEnv && this.aimBlend < FPS_BLEND_THRESHOLD) {
+            this._camRayDir.subVectors(this._tpsPos, this._eyePos);
+            const maxDist = this._camRayDir.length();
+            if (maxDist > 0.001) {
+                this._camRayDir.divideScalar(maxDist);
+                this._camRaycaster.set(this._eyePos, this._camRayDir);
+                this._camRaycaster.near = 0.05;
+                this._camRaycaster.far = maxDist;
+                const hits = this._camRaycaster.intersectObjects(collidableEnv, true);
+                if (hits.length > 0 && hits[0].distance < maxDist) {
+                    const safeDist = Math.min(maxDist, Math.max(0.45, hits[0].distance - 0.16));
+                    this._tpsPos.copy(this._eyePos).addScaledVector(this._camRayDir, safeDist);
+                }
+            }
+        }
 
         this._tpsTarget.copy(this._eyePos)
             .addScaledVector(this._right, 0.35)
@@ -192,7 +211,7 @@ export class CameraController {
             this.camera.updateProjectionMatrix();
         }
 
-        const showFirstPerson = this.aimBlend > 0.68;
+        const showFirstPerson = this.aimBlend > FPS_BLEND_THRESHOLD;
         player.setVisible(!showFirstPerson);
         this.viewmodelRoot.visible = showFirstPerson;
 
@@ -217,6 +236,6 @@ export class CameraController {
     }
 
     isInFirstPerson() {
-        return this.aimBlend > 0.5;
+        return this.aimBlend > FPS_BLEND_THRESHOLD;
     }
 }

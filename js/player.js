@@ -183,6 +183,10 @@ export class Player {
         this.colorIndex = 0;
         this.heldKind = 'PAINT'; // 'PAINT' | 'PEN' | 'LEVEL_BOOK' | 'GUIDE_BOOK'
 
+        this._forward = new THREE.Vector3();
+        this._right = new THREE.Vector3();
+        this._moveDir = new THREE.Vector3();
+
         this.root = new THREE.Group();
         this.root.position.copy(this.position);
 
@@ -337,10 +341,22 @@ export class Player {
         return out.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     }
 
+    _hasOverlap(x, y, z, r, h, colliders, ignore) {
+        const eps = 0.002;
+        for (const c of colliders) {
+            if (c === ignore) continue;
+            if (x + r <= c.minX + eps || x - r >= c.maxX - eps) continue;
+            if (z + r <= c.minZ + eps || z - r >= c.maxZ - eps) continue;
+            if (y + h <= c.minY + eps || y >= c.maxY - eps) continue;
+            return true;
+        }
+        return false;
+    }
+
     update(dt, input, isAiming, colliders = []) {
-        const forward = this.getForwardHorizontal();
-        const right = this.getRightHorizontal();
-        const moveDir = new THREE.Vector3();
+        const forward = this.getForwardHorizontal(this._forward);
+        const right = this.getRightHorizontal(this._right);
+        const moveDir = this._moveDir.set(0, 0, 0);
 
         if (input.forward)  moveDir.add(forward);
         if (input.backward) moveDir.sub(forward);
@@ -366,7 +382,12 @@ export class Player {
                 if (this.position.y + playerH <= c.minY + eps || this.position.y >= c.maxY - eps) continue;
                 if (this.position.x + r > c.minX && this.position.x - r < c.maxX) {
                     const stepHeight = c.maxY - this.position.y;
-                    if (this.isGrounded && stepHeight > 0 && stepHeight <= stepUpMax) {
+                    if (
+                        this.isGrounded &&
+                        stepHeight > 0 &&
+                        stepHeight <= stepUpMax &&
+                        !this._hasOverlap(this.position.x, c.maxY, this.position.z, r, playerH, colliders, c)
+                    ) {
                         this.position.y = c.maxY;
                     } else if (dx > 0) {
                         this.position.x = c.minX - r;
@@ -383,7 +404,12 @@ export class Player {
                 if (this.position.y + playerH <= c.minY + eps || this.position.y >= c.maxY - eps) continue;
                 if (this.position.z + r > c.minZ && this.position.z - r < c.maxZ) {
                     const stepHeight = c.maxY - this.position.y;
-                    if (this.isGrounded && stepHeight > 0 && stepHeight <= stepUpMax) {
+                    if (
+                        this.isGrounded &&
+                        stepHeight > 0 &&
+                        stepHeight <= stepUpMax &&
+                        !this._hasOverlap(this.position.x, c.maxY, this.position.z, r, playerH, colliders, c)
+                    ) {
                         this.position.y = c.maxY;
                     } else if (dz > 0) {
                         this.position.z = c.minZ - r;

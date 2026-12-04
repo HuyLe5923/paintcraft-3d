@@ -5,12 +5,11 @@
 
 const LANG_STORAGE_KEY = 'paintcraft3d_lang_v1';
 
-export const TRANSLATIONS = {
+const TRANSLATIONS = {
     vi: {
         langLabel: 'Tiếng Việt',
         langToggleBtn: 'VI / EN',
         courseBadge: 'ĐỒ HỌA MÁY TÍNH',
-        hudBadge: '3D',
         titleSplash: 'Bresenham • Midpoint • Boundary Fill!',
         titleSub: 'Phòng Tranh Voxel 3D — Bắn sơn để trực quan hóa thuật toán tô màu đường biên.',
         titlePlayBtn: 'VÀO PHÒNG TRANH',
@@ -51,14 +50,10 @@ export const TRANSLATIONS = {
         ],
 
         // Progress & Timer
-        timerLabel: 'Thời gian',
-        bestLabel: 'Kỷ lục',
         sandboxBarHtml: 'Chế độ Tự Do — Cầm ô <kbd>7</kbd> <strong>Bút Bresenham</strong> kẻ biên, sau đó bắn sơn ô <kbd>1</kbd>–<kbd>5</kbd>',
-        sandboxEdgesCount: (n) => `${n} cạnh`,
         winNewRecordTag: 'KỶ LỤC MỚI — ',
         winNormalTag: 'HOÀN THÀNH — ',
         winBannerSuffix: '! Bấm [8] mở Sách chọn màn mới hoặc [C] tô lại',
-        levelDoneBadge: 'XONG',
 
         // HUD Left (gon) & Quick Bar
         pillRecursive: 'Đệ quy',
@@ -79,7 +74,6 @@ export const TRANSLATIONS = {
         toolGun: (colorName) => `Súng Sơn (${colorName})`,
         toolEraser: 'Súng Sơn (Tẩy Trắng)',
         toolPen: 'Bút Biên Bresenham',
-        toolPenWithA: (x, y) => `Bút Biên (A=${x},${y})`,
         slotPenShort: 'Bút Biên',
         slotLevelBookShort: 'Màn Chơi',
         slotGuideBookShort: 'Sổ Tay',
@@ -131,11 +125,9 @@ export const TRANSLATIONS = {
         // Books UI
         bookCloseBtn: 'Xong',
         bookPageIndicator: (cur, total) => `Trang ${cur} / ${total}`,
-        bookLevelTitle: 'ATLAS MÀN CHƠI & CÀI ĐẶT',
-        bookGuideTitle: 'SỔ TAY HỌA SĨ & ĐỒ HỌA MÁY TÍNH',
+        bookPrevTitle: 'Trang trước [←]',
+        bookNextTitle: 'Trang sau [→]',
         bookLevelsHeading: 'Bản Đồ Màn Chơi',
-        bookLevelsNote: 'Chọn một bức tranh để treo ngay lên Khung Tranh Chính:',
-        bookSettingsHeading: 'Thuật Toán & Tùy Chọn',
         bookAlgoLabel: 'Thuật toán Boundary Fill (4-liên thông)',
         bookSpeedLabel: 'Tốc độ loang màu',
         bookTogglesLabel: 'Hiển thị & Hệ thống',
@@ -217,7 +209,6 @@ export const TRANSLATIONS = {
         langLabel: 'English',
         langToggleBtn: 'EN / VI',
         courseBadge: 'COMPUTER GRAPHICS',
-        hudBadge: '3D',
         titleSplash: 'Bresenham • Midpoint • Boundary Fill!',
         titleSub: '3D Voxel Art Gallery — Shoot paint to visualize raster boundary-fill algorithms live.',
         titlePlayBtn: 'ENTER GALLERY',
@@ -258,14 +249,10 @@ export const TRANSLATIONS = {
         ],
 
         // Progress & Timer
-        timerLabel: 'Time',
-        bestLabel: 'Best',
         sandboxBarHtml: 'Free Draw — Equip <kbd>7</kbd> <strong>Bresenham Pen</strong> to draw walls, then shoot <kbd>1</kbd>–<kbd>5</kbd>',
-        sandboxEdgesCount: (n) => `${n} edges`,
         winNewRecordTag: 'NEW RECORD — ',
         winNormalTag: 'COMPLETED — ',
         winBannerSuffix: '! Press [8] for Level Book or [C] to retry',
-        levelDoneBadge: 'DONE',
 
         // HUD Left & Quick Bar
         pillRecursive: 'Recursive',
@@ -286,7 +273,6 @@ export const TRANSLATIONS = {
         toolGun: (colorName) => `Paint Gun (${colorName})`,
         toolEraser: 'Paint Gun (Eraser)',
         toolPen: 'Bresenham Pen',
-        toolPenWithA: (x, y) => `Bresenham Pen (A=${x},${y})`,
         slotPenShort: 'Pen',
         slotLevelBookShort: 'Levels',
         slotGuideBookShort: 'Guide',
@@ -330,11 +316,9 @@ export const TRANSLATIONS = {
         // Books UI
         bookCloseBtn: 'Done',
         bookPageIndicator: (cur, total) => `Page ${cur} of ${total}`,
-        bookLevelTitle: 'LEVEL ATLAS & SETTINGS',
-        bookGuideTitle: 'FIELD GUIDE & CG ALGORITHMS',
+        bookPrevTitle: 'Previous page [←]',
+        bookNextTitle: 'Next page [→]',
         bookLevelsHeading: 'Level Atlas',
-        bookLevelsNote: 'Pick a canvas below to hang immediately on the Main Frame:',
-        bookSettingsHeading: 'Algorithms & Options',
         bookAlgoLabel: '4-Connected Boundary Fill Mode',
         bookSpeedLabel: 'Fill Propagation Speed',
         bookTogglesLabel: 'Display & Audio',

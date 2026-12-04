@@ -7,6 +7,7 @@ import * as THREE from 'three';
 
 const BULLET_SPEED = 36.0;
 const PARTICLE_GRAVITY = 14.5;
+const MAX_PARTICLES = 180;
 const CONFETTI_COLORS = ['#eb5757', '#4cc373', '#4ba3f5', '#facc4b', '#b076f0', '#ffffff'];
 
 export class ProjectileSystem {
@@ -45,7 +46,23 @@ export class ProjectileSystem {
         return this._particleMats.get(hex);
     }
 
-    spawnPaintball({ startPos, targetPos, colorHex, onImpact }) {
+    clearBullets() {
+        for (const b of this.bullets) {
+            this.scene.remove(b.mesh);
+        }
+        this.bullets = [];
+    }
+
+    _addParticle(particle) {
+        if (this.particles.length >= MAX_PARTICLES) {
+            const oldest = this.particles.shift();
+            this.scene.remove(oldest.mesh);
+        }
+        this.scene.add(particle.mesh);
+        this.particles.push(particle);
+    }
+
+    spawnPaintball({ startPos, targetPos, colorHex, onImpact, hitNormal = null }) {
         const mesh = new THREE.Mesh(this.bulletGeo, this._getBulletMat(colorHex));
         mesh.position.copy(startPos);
         mesh.castShadow = true;
@@ -62,28 +79,42 @@ export class ProjectileSystem {
             remainingDist: totalDist,
             colorHex,
             onImpact,
+            hitNormal: hitNormal ? hitNormal.clone().normalize() : null,
             trailTimer: 0,
         });
     }
 
-    spawnSplash(pos, colorHex, count = 14) {
+    spawnSplash(pos, colorHex, count = 14, hitNormal = null) {
         const mat = this._getParticleMat(colorHex);
+        const nx = hitNormal ? hitNormal.x : 0;
+        const ny = hitNormal ? hitNormal.y : 0;
+        const nz = hitNormal ? hitNormal.z : 1;
+
         for (let i = 0; i < count; i++) {
             const mesh = new THREE.Mesh(this.particleGeo, mat);
-            mesh.position.copy(pos);
-            mesh.position.z += 0.06;
+            mesh.position.set(
+                pos.x + nx * 0.06,
+                pos.y + ny * 0.06,
+                pos.z + nz * 0.06
+            );
             const initScale = 0.65 + Math.random() * 0.75;
             mesh.scale.setScalar(initScale);
-            this.scene.add(mesh);
 
-            const vel = new THREE.Vector3(
-                (Math.random() - 0.5) * 4.4,
-                (Math.random() - 0.15) * 4.0,
-                1.2 + Math.random() * 2.8
-            );
+            const normalSpeed = 1.2 + Math.random() * 2.8;
+            const vel = hitNormal
+                ? new THREE.Vector3(
+                    nx * normalSpeed + (Math.random() - 0.5) * 3.8,
+                    ny * normalSpeed + (Math.random() - 0.15) * 3.4,
+                    nz * normalSpeed + (Math.random() - 0.5) * 3.8
+                )
+                : new THREE.Vector3(
+                    (Math.random() - 0.5) * 4.4,
+                    (Math.random() - 0.15) * 4.0,
+                    normalSpeed
+                );
 
             const maxLife = 0.34 + Math.random() * 0.28;
-            this.particles.push({
+            this._addParticle({
                 mesh,
                 vel,
                 life: maxLife,
@@ -106,7 +137,6 @@ export class ProjectileSystem {
             );
             const initScale = 0.9 + Math.random() * 0.7;
             mesh.scale.setScalar(initScale);
-            this.scene.add(mesh);
 
             const vel = new THREE.Vector3(
                 (Math.random() - 0.5) * 3.8,
@@ -114,7 +144,7 @@ export class ProjectileSystem {
                 1.4 + Math.random() * 2.5
             );
             const maxLife = 1.1 + Math.random() * 0.7;
-            this.particles.push({
+            this._addParticle({
                 mesh,
                 vel,
                 life: maxLife,
@@ -129,8 +159,7 @@ export class ProjectileSystem {
         const mesh = new THREE.Mesh(this.particleGeo, this._getParticleMat(colorHex));
         mesh.position.copy(pos);
         mesh.scale.setScalar(0.45);
-        this.scene.add(mesh);
-        this.particles.push({
+        this._addParticle({
             mesh,
             vel: new THREE.Vector3((Math.random() - 0.5) * 0.4, -0.3, (Math.random() - 0.5) * 0.4),
             life: 0.16,
@@ -147,7 +176,7 @@ export class ProjectileSystem {
 
             if (step >= b.remainingDist) {
                 b.mesh.position.copy(b.targetPos);
-                this.spawnSplash(b.targetPos, b.colorHex);
+                this.spawnSplash(b.targetPos, b.colorHex, 14, b.hitNormal);
                 if (b.onImpact) b.onImpact();
                 this.scene.remove(b.mesh);
                 this.bullets.splice(i, 1);

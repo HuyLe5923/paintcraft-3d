@@ -5,7 +5,7 @@
 @font-face {
     font-family: 'MinecraftPixel';
     src: url('./fonts/Pixelcraft.otf') format('opentype');
-    font-weight: 400 700;
+    font-weight: 400 800;
     font-style: normal;
     font-display: swap;
 }
@@ -15,7 +15,6 @@
     --mc-stone-bg: #7a7a7a;
     --mc-stone-hi: #b5b5b5;
     --mc-stone-lo: #4a4a4a;
-    --mc-stone-hover: #8d97b8;
     --mc-green-bg: #4c8f32;
     --mc-green-hi: #7fd459;
     --mc-green-lo: #2e5c1d;
@@ -23,10 +22,7 @@
     --mc-hud-border: #12100e;
     --mc-hud-hi: #595248;
     --mc-parchment: #faf0d4;
-    --mc-parchment-mid: #f2e2ba;
-    --mc-parchment-edge: #d8c08d;
     --mc-parchment-ink: #22170e;
-    --mc-parchment-muted: #6e583b;
     --mc-gold: #ffd447;
     --mc-xp: #7ef241;
     --font-pixel: 'MinecraftPixel', 'Silkscreen', Consolas, monospace;
@@ -422,7 +418,7 @@ kbd {
 /* ==================== ACTION PROMPT, TOAST & ITEM NAME ==================== */
 #item-action-prompt {
     position: fixed;
-    bottom: 112px;
+    bottom: 124px;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(24, 21, 18, 0.9);
@@ -450,7 +446,7 @@ kbd {
 
 #toast {
     position: fixed;
-    top: 86px;
+    top: 126px;
     left: 50%;
     transform: translateX(-50%);
     background: #262018;
@@ -468,7 +464,7 @@ kbd {
 
 #hotbar-item-label {
     position: fixed;
-    bottom: 84px;
+    bottom: 98px;
     left: 50%;
     transform: translateX(-50%);
     font-size: 13.5px;
@@ -1265,12 +1261,13 @@ kbd {
 
 /* Responsive fallback for narrow viewports */
 @media (max-width: 780px) {
-    .book-spread {
-        grid-template-columns: 1fr;
-        overflow-y: auto;
+    #hud-top-bar {
+        flex-wrap: wrap;
+        gap: 8px;
     }
-    .book-spine {
-        height: 8px;
+    #hud-algo-panel {
+        width: auto;
+        max-width: 240px;
     }
     .hotbar-slot {
         width: 44px;
@@ -1280,7 +1277,24 @@ kbd {
         width: 26px;
         height: 26px;
     }
+    .slot-tag {
+        display: none;
+    }
     #hud-quick-hint {
         display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .hotbar-slot {
+        width: 38px;
+        height: 38px;
+    }
+    .hotbar-slot.slot-sep {
+        margin-left: 3px;
+    }
+    .slot-icon {
+        width: 22px;
+        height: 22px;
     }
 }

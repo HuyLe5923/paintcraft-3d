@@ -15,10 +15,15 @@ export class SoundManager {
         if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return null;
-            this.ctx = new AudioCtx();
+            try {
+                this.ctx = new AudioCtx();
+            } catch {
+                return null;
+            }
         }
-        if (this.ctx.state === 'suspended') {
+        if (this.ctx.state !== 'running') {
             this.ctx.resume().catch(() => {});
+            return null;
         }
         return this.ctx;
     }

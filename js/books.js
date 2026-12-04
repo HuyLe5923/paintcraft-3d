@@ -97,6 +97,8 @@ export class BookController {
         const total = this.getTotalPages();
 
         this.btnCloseEl.textContent = t.bookCloseBtn;
+        this.btnPrevEl.title = t.bookPrevTitle;
+        this.btnNextEl.title = t.bookNextTitle;
         const canPrev = this.pageIndex > 0;
         const canNext = this.pageIndex < total - 1;
         this.btnPrevEl.disabled = !canPrev;
@@ -322,7 +324,7 @@ export class BookController {
             const lvlText = i18n.getLevelText(lvl.id);
             const top = state.highscore.getTopScores(lvl.id);
             const bestText = top.length > 0
-                ? `${formatTimeMs(top[0].timeMs)} (${top[0].shots} ${t.hsShotsUnit})`
+                ? `${formatTimeMs(top[0].timeMs)} (${Number(top[0].shots) || 0} ${t.hsShotsUnit})`
                 : t.hsNoRecord;
             return `
                 <div class="book-score-row">
