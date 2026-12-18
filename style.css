@@ -1298,3 +1298,68 @@ kbd {
         height: 22px;
     }
 }
+
+/* Field journal */
+#book-frame[data-book="GUIDE_BOOK"] {
+    background: linear-gradient(90deg,#652637 15px,#351725 15px 19px,#922f29 19px);
+    padding-left: 26px;
+    box-shadow: inset 4px 4px #d36942,inset -4px -5px #551d24,0 6px #32161a,0 16px #170f19aa;
+}
+[data-book="GUIDE_BOOK"] .book-pages-stack { position:relative; }
+[data-book="GUIDE_BOOK"] .book-pages-stack::before {
+    content:""; position:absolute; inset:12px auto 12px -23px; width:9px;
+    background:repeating-linear-gradient(#361523 0 3px,#f1bc69 3px 7px,#823721 7px 10px,transparent 10px 27px);
+}
+[data-book="GUIDE_BOOK"] .book-single-page {
+    background:linear-gradient(90deg,#cfab72 0 5px,#edd098 5px 10px,transparent 10px),
+        repeating-linear-gradient(transparent 0 23px,#a56c3212 23px 24px),#fff0c8;
+    box-shadow:inset -4px -4px #e6c080,inset 0 4px #fffadc;
+}
+.quill { width:32px; flex:none; }
+[data-book="LEVEL_BOOK"] .quill {display:none}
+.book-meta-row {align-items:center}
+.book-meta-title {margin-right:auto}
+[data-book="GUIDE_BOOK"] .book-page-heading {
+    color:#812d21; border-image:linear-gradient(90deg,#9c3928 18%,#cb9039 18% 22%,#dcbc82 22%) 1;
+}
+[data-book="GUIDE_BOOK"] .book-nav-row {border-top:2px solid #d3ac71}
+.book-stage {animation:journalOpen .26s steps(7) both}
+.book-page-body.page-flip-in {transform-origin:left; animation:turnLeaf .24s steps(8) both}
+[data-turn="back"] .page-flip-in {transform-origin:right; --angle:-58deg}
+@keyframes journalOpen {
+    from {transform:perspective(950px) rotateX(22deg) translateY(30px) scale(.85); opacity:.35}
+}
+@keyframes turnLeaf {
+    from {transform:perspective(960px) rotateY(var(--angle,58deg)); filter:brightness(.69)}
+    to {transform:perspective(960px) rotateY(0); filter:brightness(1)}
+}
+@media(prefers-reduced-motion:reduce) {
+    .book-stage,.book-page-body.page-flip-in {animation:none}
+}
+@media(max-width:480px) {
+    .book-single-page {padding:12px 9px 10px 15px}
+    .book-meta-row {gap:4px}
+    .book-meta-title {white-space:normal;font-size:11px}
+    .quill {width:22px}
+}
+#duel {
+    margin:auto; width:min(390px,94vw); text-align:center; padding:24px;
+    color:#fff3ce; background:#392e29; border:4px solid #160f12;
+    box-shadow:inset 4px 4px #796047,inset -4px -4px #241b19,0 8px #17121a;
+    font:16px/1.55 var(--font-pixel);
+}
+#duel::backdrop {background:#090715aa}
+#duel-info {margin:14px 0}
+#duel input,#duel button {width:100%;margin-top:8px}
+#duel-code {background:#211a17;color:#ffe798;text-align:center;padding:9px;font:inherit;border:2px solid #aa9166}
+#duel-hud {
+    position:fixed; left:16px; top:46%; z-index:30; pointer-events:none;
+    padding:8px 12px; font:16px var(--font-pixel); color:#ffe582;
+    background:#241923e0; border-left:4px solid #e9a143;
+}
+#title-screen,#pause-screen {overflow-y:auto}
+.title-center,.pause-panel {margin-block:auto}
+@media(max-height:760px) {
+    .book-key-line { padding:0; gap:1px }
+    .book-key-list { gap:1px }
+}

@@ -30,11 +30,11 @@ const TRANSLATIONS = {
         // Bang Highscore 3D
         hsTitle: 'BẢNG KỶ LỤC',
         hsTopPrefix: 'Top 3 —',
-        hsSummaryHeader: 'Tổng hợp kỷ lục 4 màn',
+        hsSummaryHeader: 'Tổng hợp kỷ lục 8 màn',
         hsNoRecord: '(Chưa có kỷ lục)',
         hsShotsUnit: 'phát',
         hsSandboxNote1: 'Chế độ Sandbox không tính giờ.',
-        hsSandboxNote2: 'Hoàn thành Màn 1–4 để ghi danh bên dưới!',
+        hsSandboxNote2: 'Hoàn thành tranh để ghi danh bên dưới!',
         hsBestAllTitle: 'KỶ LỤC NHANH NHẤT CÁC MÀN',
 
         // Poster Sandbox 3D
@@ -119,10 +119,21 @@ const TRANSLATIONS = {
             2: { shortName: 'Màn 2', name: 'Màn 2: Ngôi Nhà & Mặt Trời', subtitle: 'Bresenham + Midpoint Circle & Ellipse (8 vùng)' },
             3: { shortName: 'Màn 3', name: 'Màn 3: Khuôn Mặt Creeper', subtitle: 'Minecraft Voxel Art bằng Bresenham (6 vùng)' },
             4: { shortName: 'Màn 4', name: 'Màn 4: Tranh Kính Màu', subtitle: 'Ellipse + Circle + Hình thoi (12 vùng)' },
+            6: { shortName: 'Màn 6', name: 'Màn 6: Tên lửa', subtitle: 'Bresenham + Midpoint (8 vùng)' },
+            7: { shortName: 'Màn 7', name: 'Màn 7: Thuyền buồm', subtitle: 'Bresenham + Midpoint (8 vùng)' },
+            8: { shortName: 'Màn 8', name: 'Màn 8: Cánh bướm', subtitle: 'Bresenham + Midpoint (10 vùng)' },
+            9: { shortName: 'Màn 9', name: 'Màn 9: Lâu đài', subtitle: 'Bresenham + Midpoint (11 vùng)' },
             5: { shortName: 'Sandbox', name: 'Màn 5: Sandbox Tự Vẽ Biên', subtitle: 'Cầm ô [7] Bút Bresenham vẽ biên rồi bắn sơn tự do!' },
         },
 
         // Books UI
+        duel: {
+            locked: 'Không thể đổi tranh trong trận PvP.',
+            info: 'Chạy start_lan.bat rồi mở cùng địa chỉ máy chủ. Ai tô đúng 100% trước sẽ thắng. Esc không dừng trận.',
+            create: 'Tạo phòng', join: 'Vào phòng', code: 'Mã phòng', leave: 'Rời trận', waiting: 'Đang chờ đối thủ',
+            won: 'Bạn thắng!', lost: 'Đối thủ thắng!', left: 'Đối thủ đã rời trận', rival: 'Đối thủ',
+            invalid: 'Phòng đầy hoặc mã không hợp lệ.', offline: 'Mất kết nối. Hãy kiểm tra máy chủ Node.'
+        },
         bookCloseBtn: 'Xong',
         bookPageIndicator: (cur, total) => `Trang ${cur} / ${total}`,
         bookPrevTitle: 'Trang trước [←]',
@@ -229,11 +240,11 @@ const TRANSLATIONS = {
         // 3D Highscore Board
         hsTitle: 'HIGHSCORE BOARD',
         hsTopPrefix: 'Top 3 —',
-        hsSummaryHeader: 'Best Times Across 4 Levels',
+        hsSummaryHeader: 'Best Times Across 8 Levels',
         hsNoRecord: '(No record yet)',
         hsShotsUnit: 'shots',
         hsSandboxNote1: 'Sandbox mode is untimed.',
-        hsSandboxNote2: 'Complete Levels 1–4 to set records below!',
+        hsSandboxNote2: 'Complete paintings to set records below!',
         hsBestAllTitle: 'FASTEST TIMES PER LEVEL',
 
         // 3D Sandbox Poster
@@ -310,10 +321,21 @@ const TRANSLATIONS = {
             2: { shortName: 'Level 2', name: 'Level 2: House & Sun', subtitle: 'Bresenham + Midpoint Circle & Ellipse (8 regions)' },
             3: { shortName: 'Level 3', name: 'Level 3: Creeper Face', subtitle: 'Minecraft Voxel Art with Bresenham (6 regions)' },
             4: { shortName: 'Level 4', name: 'Level 4: Stained Glass', subtitle: 'Ellipse + Circle + Diamond (12 regions)' },
+            6: { shortName: 'Level 6', name: 'Level 6: Rocket', subtitle: 'Bresenham + Midpoint (8 regions)' },
+            7: { shortName: 'Level 7', name: 'Level 7: Sailboat', subtitle: 'Bresenham + Midpoint (8 regions)' },
+            8: { shortName: 'Level 8', name: 'Level 8: Butterfly', subtitle: 'Bresenham + Midpoint (10 regions)' },
+            9: { shortName: 'Level 9', name: 'Level 9: Castle', subtitle: 'Bresenham + Midpoint (11 regions)' },
             5: { shortName: 'Sandbox', name: 'Level 5: Sandbox Free Draw', subtitle: 'Equip [7] Bresenham Pen to draw custom walls!' },
         },
 
         // Books UI
+        duel: {
+            locked: 'The painting is locked during PvP.',
+            info: 'Run start_lan.bat and open the same host address. First to match 100% wins. Esc does not stop the race.',
+            create: 'Create room', join: 'Join room', code: 'Room code', leave: 'Leave match', waiting: 'Waiting for opponent',
+            won: 'You win!', lost: 'Opponent wins!', left: 'Opponent left', rival: 'Opponent',
+            invalid: 'Room full or invalid code.', offline: 'Disconnected. Check the Node server.'
+        },
         bookCloseBtn: 'Done',
         bookPageIndicator: (cur, total) => `Page ${cur} of ${total}`,
         bookPrevTitle: 'Previous page [←]',

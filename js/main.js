@@ -13,7 +13,7 @@ import {
     WORLD_CONFIG,
 } from './config.js';
 import { I18nManager } from './i18n.js';
-import { LEVELS } from './levels.js';
+import { setupDuel } from './duel.js';
 import { CanvasBoard } from './canvasBoard.js';
 import { HighscoreManager, formatTimeMs } from './highscore.js';
 import { createWorld } from './world.js';
@@ -346,6 +346,11 @@ const books = new BookController({
 });
 
 function openBook(bookKind, fromTitle = false) {
+    if (duel.active && bookKind === 'LEVEL_BOOK') {
+        selectSlot(lastPaintSlotIndex, false);
+        showToast(i18n.t.duel.locked, 1500);
+        return;
+    }
     bookReturnToTitle = fromTitle;
     uiMode = 'BOOK';
     lockCooldownPrompt = false;
@@ -518,6 +523,7 @@ function toggleLanguage(showNotification = true) {
 }
 
 function switchLevel(index, notify = true) {
+    if (duel.active) return;
     projectiles.clearBullets();
     resetRunTimer();
     canvasBoard.loadLevelByIndex(index);
@@ -603,6 +609,11 @@ function updateStatsHUD(force = false) {
     const bestMs = highscore.getBestTime(canvasBoard.level.id);
     setTextCached(hudBestTimeEl, 'best', bestMs !== null ? formatTimeMs(bestMs) : '--:--.-');
 
+    if (duel.active) {
+        if (canvasBoard.isCompleted) duel.complete();
+        winBannerEl.classList.add('hidden');
+        return;
+    }
     if (canvasBoard.isCompleted && !celebratedWin) {
         celebratedWin = true;
         timerState = 'FINISHED';
@@ -638,6 +649,23 @@ function updateStatsHUD(force = false) {
 }
 
 // Khoi tao trang thai ban dau
+const duel = setupDuel(i18n, {
+    score: () => canvasBoard.matchPercent,
+    begin(index) {
+        switchLevel(index, false);
+        selectSlot(0, false);
+        resumeGameplay();
+    },
+    finish(won) {
+        if (books.isOpen()) books.close(false);
+        pauseGameplay();
+        if (won) {
+            sound.playWin();
+            projectiles.spawnWinConfetti(winConfettiPos, 40);
+        }
+        switchLevel(canvasBoard.levelIndex, false);
+    }
+});
 selectSlot(0, false);
 applyLanguage();
 syncScreensVisibility();
@@ -658,6 +686,7 @@ function getActiveMuzzleWorldPosition(out) {
 }
 
 function handlePrimaryAction() {
+    if (duel.active && (!duel.ready || canvasBoard.isCompleted)) return;
     const t = i18n.t;
     const slot = getActiveSlot();
 
@@ -881,7 +910,7 @@ window.addEventListener('wheel', (e) => {
 }, { passive: true });
 
 window.addEventListener('keydown', (e) => {
-    if (e.repeat) return;
+    if (duel.modal || e.repeat) return;
     const t = i18n.t;
 
     // Phim ESC: dong sach hoac bat/tat Pause Menu (nhan ESC 2 lan tat/bat luon!)
@@ -1101,7 +1130,8 @@ function animate() {
     if (uiMode === 'PLAYING') {
         projectiles.update(dt);
         const speed = FILL_SPEEDS[currentSpeedIndex];
-        canvasBoard.update(speed.pixelsPerFrame);
+        // PvP uses elapsed time so high refresh rates do not accelerate fills.
+        canvasBoard.update(duel.active ? Math.max(1, Math.round(speed.pixelsPerFrame * dt * 60)) : speed.pixelsPerFrame);
     }
     updateStatsHUD();
 

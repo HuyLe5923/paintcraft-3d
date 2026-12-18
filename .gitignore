@@ -7,4 +7,20 @@ desktop.ini
 # Internal project/agent markdown docs (local only)
 *.md
 **/*.md
-!README.md
+# Local settings, credentials and presentation materials
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.p8
+*.kdbx
+.npmrc
+*.local
+secrets/
+credentials*.json
+*.pptx
+*.pdf
+*.mp4
+node_modules/

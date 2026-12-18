@@ -1,5 +1,5 @@
 // ============================================================================
-// LEVELS.JS - Bo 4 man choi tang dan do kho + Che do Sandbox tu ve bien
+// LEVELS.JS - Bo 8 man choi tang dan do kho + Che do Sandbox tu ve bien
 // Tat ca duong bien man choi deu duoc sinh 100% bang:
 //   - Bresenham ve doan thang (bai2 & bai3)
 //   - Midpoint ve duong tron & Ellipse (bai5 & bai3)
@@ -13,6 +13,21 @@ import {
     drawLineBresenham,
     drawRectBoundary,
 } from './algorithms.js';
+
+// Each polygon closes back to its first vertex. Curves use [cx, cy, rx, ry?].
+function picture(id, polygons, curves, targetSeeds) {
+    return { id, isSandbox: false, targetSeeds, drawBoundaries(grid, w, h) {
+        drawRectBoundary(grid, w, h, 2, 2, w - 3, h - 3, CELL_BOUNDARY);
+        for (const points of polygons) {
+            points.forEach((point, i) => drawLineBresenham(grid, w, h, ...point,
+                ...points[(i + 1) % points.length], CELL_BOUNDARY));
+        }
+        for (const curve of curves) {
+            const draw = curve.length === 3 ? drawCircleMidpoint : drawEllipseMidpoint;
+            draw(grid, w, h, ...curve, CELL_BOUNDARY);
+        }
+    }};
+}
 
 export const LEVELS = [
     // ==================== MAN 1: GIAO HINH HOC SACH SE (BAI 3) ====================
@@ -174,4 +189,33 @@ export const LEVELS = [
         },
         targetSeeds: [],
     },
+    // Rocket
+    picture(6, [
+        [[61,40],[80,10],[99,40]], [[61,40],[99,40],[99,84],[61,84]],
+        [[61,59],[38,90],[61,84]], [[99,59],[122,90],[99,84]],
+        [[67,84],[80,110],[93,84]],
+    ], [[80,60,12],[24,28,9],[134,46,13]],
+    [[80,25,2],[69,46,4],[80,60,5],[54,77,2],[106,77,2],[80,93,5],[24,28,3],[134,46,6]]),
+    // Sailing boat
+    picture(7, [
+        [[18,79],[142,79],[118,102],[42,102]],
+        [[76,12],[76,74],[22,74]], [[82,28],[133,74],[82,74]],
+        [[82,10],[110,17],[82,24]],
+    ], [[129,23,13],[56,90,6],[80,90,6],[104,90,6]],
+    [[80,82,6],[60,58,2],[97,59,3],[91,17,4],[129,23,5],[56,90,5],[80,90,5],[104,90,5]]),
+    // Butterfly
+    picture(8, [[[76,36],[60,12],[65,12]],[[84,36],[100,12],[95,12]]],
+        [[80,61,9,36],[44,40,26,25],[116,40,26,25],[49,86,21,19],[111,86,21,19],
+         [42,38,12],[118,38,12],[49,86,9],[111,86,9],[80,39,6]],
+        [[80,60,3],[44,21,6],[116,21,6],[49,72,4],[111,72,4],[42,38,5],[118,38,5],[49,86,2],[111,86,2],[80,39,5]]),
+    // Castle
+    picture(9, [
+        [[20,44],[38,16],[56,44]], [[104,44],[122,16],[140,44]],
+        [[20,44],[56,44],[56,105],[20,105]], [[104,44],[140,44],[140,105],[104,105]],
+        [[56,105],[56,58],[68,58],[68,49],[92,49],[92,58],[104,58],[104,105]],
+        [[68,105],[68,83],[80,73],[92,83],[92,105]],
+        [[80,49],[80,12],[102,21],[80,30]],
+    ], [[38,63,9],[122,63,9],[80,61,6],[80,90,5]],
+    [[38,33,2],[122,33,2],[38,87,4],[122,87,4],[62,70,6],[80,81,3],
+     [38,63,5],[122,63,5],[80,61,5],[80,90,5],[89,21,2]]),
 ];

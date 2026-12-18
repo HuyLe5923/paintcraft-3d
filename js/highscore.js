@@ -208,14 +208,14 @@ export class HighscoreManager {
             const col = idx % 2;
             const row = Math.floor(idx / 2);
             const bx = 28 + col * 230;
-            const by = y + row * 44;
+            const by = y + row * 21;
 
             const best = this.getBestTime(lvl.id);
             const lvlText = i18n.getLevelText(lvl.id);
             ctx.fillStyle = lvl.id === currentLevel.id
                 ? 'rgba(126, 242, 65, 0.18)'
                 : 'rgba(255, 255, 255, 0.05)';
-            ctx.fillRect(bx, by - 21, 220, 35);
+            ctx.fillRect(bx, by - 14, 220, 20);
 
             ctx.fillStyle = '#fff5df';
             ctx.font = '600 13px "MinecraftPixel", "Be Vietnam Pro", Arial, sans-serif';

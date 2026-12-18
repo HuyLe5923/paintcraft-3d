@@ -71,11 +71,12 @@ export class BookController {
     }
 
     getTotalPages() {
-        return this.activeBook === 'LEVEL_BOOK' ? 3 : 5;
+        return this.activeBook === 'LEVEL_BOOK' ? 4 : 6;
     }
 
     prevPage() {
         if (this.pageIndex > 0) {
+            this.frameEl.dataset.turn = 'back';
             this.pageIndex--;
             this.cb.onPageFlip?.();
             this.render(true);
@@ -84,6 +85,7 @@ export class BookController {
 
     nextPage() {
         if (this.pageIndex < this.getTotalPages() - 1) {
+            this.frameEl.dataset.turn = 'forward';
             this.pageIndex++;
             this.cb.onPageFlip?.();
             this.render(true);
@@ -105,6 +107,7 @@ export class BookController {
         this.btnNextEl.disabled = !canNext;
         this.btnPrevEl.style.visibility = canPrev ? 'visible' : 'hidden';
         this.btnNextEl.style.visibility = canNext ? 'visible' : 'hidden';
+        this.pageContentEl.scrollTop = 0;
         this.pageIndicatorEl.textContent = t.bookPageIndicator(this.pageIndex + 1, total);
 
         if (animateTurn) {
@@ -128,8 +131,10 @@ export class BookController {
         const state = this.cb.getState();
 
         // TRANG 1: CHON MAN CHOI
-        if (this.pageIndex === 0) {
-            const levelItemsHtml = LEVELS.map((lvl, idx) => {
+        if (this.pageIndex < 2) {
+            const start = this.pageIndex * 5;
+            const levelItemsHtml = LEVELS.slice(start, start + 5).map((lvl, offset) => {
+                const idx = start + offset;
                 const lvlText = i18n.getLevelText(lvl.id);
                 const bestMs = !lvl.isSandbox ? state.highscore.getBestTime(lvl.id) : null;
                 const isSelected = idx === state.levelIndex;
@@ -164,7 +169,7 @@ export class BookController {
         }
 
         // TRANG 2: THUAT TOAN & TOC DO
-        if (this.pageIndex === 1) {
+        if (this.pageIndex === 2) {
             const algoButtonsHtml = Object.values(FILL_MODES).map((m) => {
                 const info = i18n.getAlgoInfo(m.id);
                 const active = state.fillMode === m.id;
@@ -320,7 +325,7 @@ export class BookController {
 
         // TRANG 5: BANG VANG KY LUC
         const playable = LEVELS.filter((l) => !l.isSandbox);
-        const recordsHtml = playable.map((lvl) => {
+        const recordsHtml = playable.slice((this.pageIndex - 4) * 4, (this.pageIndex - 3) * 4).map((lvl) => {
             const lvlText = i18n.getLevelText(lvl.id);
             const top = state.highscore.getTopScores(lvl.id);
             const bestText = top.length > 0

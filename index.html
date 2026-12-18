@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PaintCraft 3D</title>
+    <link rel="icon" href="data:,">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
@@ -98,6 +99,7 @@
             <p class="title-sub" id="title-sub"></p>
 
             <div class="mc-menu-stack">
+                <button class="mc-btn duel-open">PvP • LAN</button>
                 <button id="btn-title-play" class="mc-btn mc-btn-primary" type="button">VÀO PHÒNG TRANH</button>
                 <div class="mc-menu-row">
                     <button id="btn-title-guide" class="mc-btn" type="button">MỞ SỔ TAY</button>
@@ -116,6 +118,7 @@
                 <button id="btn-pause-resume" class="mc-btn mc-btn-primary" type="button">TIẾP TỤC CHƠI</button>
                 <button id="btn-pause-level-book" class="mc-btn" type="button">MỞ SÁCH MÀN CHƠI [8]</button>
                 <button id="btn-pause-guide-book" class="mc-btn" type="button">MỞ SỔ TAY HƯỚNG DẪN [9]</button>
+                <button class="mc-btn duel-open">PvP • LAN</button>
                 <button id="btn-pause-lang" class="mc-btn" type="button">NGÔN NGỮ: TIẾNG VIỆT</button>
             </div>
         </div>
@@ -129,6 +132,11 @@
                 <div class="book-pages-stack">
                     <div class="book-single-page">
                         <div class="book-meta-row">
+                            <svg class="quill" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <path fill="#492617" d="M1 14h1v-2h2V8h2V5h2V3h3V1h5v6h-2v2h-2v2H9v2H5v1H3v2H1z"/>
+                                <path fill="#bb6b35" d="M5 11V8h2V5h2V4h3V2h3v4h-2v2h-2v2H8v2H5z"/>
+                                <path fill="#ffdb79" d="M3 12h2v-2h2V8h2V6h2V4h2v2h-2v2H9v2H7v2H5v1H3z"/>
+                            </svg>
                             <span id="book-header-title" class="book-meta-title">SÁCH MÀN CHƠI</span>
                             <span id="book-page-indicator">Trang 1 / 3</span>
                         </div>
@@ -163,6 +171,17 @@
         </div>
     </div>
 
+    <aside id="duel-hud" hidden></aside>
+    <dialog id="duel">
+        <h2>PvP • LAN / Tailscale</h2>
+        <p id="duel-info"></p>
+        <div id="duel-options">
+            <button class="mc-btn mc-btn-primary" id="duel-create"></button>
+            <input id="duel-code" inputmode="numeric" maxlength="6" autocomplete="off">
+            <button class="mc-btn" id="duel-join"></button>
+        </div>
+        <button class="mc-btn" id="duel-close"></button>
+    </dialog>
     <script type="module" src="./js/main.js"></script>
 </body>
 </html>
